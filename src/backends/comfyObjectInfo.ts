@@ -103,20 +103,20 @@ function stringArray(data: unknown): string[] {
 
 async function responseError(response: Response, label: string): Promise<ComfyUIError> {
   const text = (await response.text().catch(() => '')).trim();
-  return new ComfyUIError(`${label} (${response.status})${text ? `：${text.slice(0, 300)}` : ''}`, response.status);
+  return new ComfyUIError(`${label} (${response.status})${text ? `: ${text.slice(0, 300)}` : ''}`, response.status);
 }
 
 async function fetchViaBrowser(url: string, signal?: AbortSignal): Promise<ComfyModelLists> {
   const response = await fetch(endpoint(url, 'object_info'), { signal });
-  if (!response.ok) throw await responseError(response, '读取 ComfyUI 模型列表失败');
+  if (!response.ok) throw await responseError(response, 'Đọc danh sách model ComfyUI thất bại');
   const info = (await response.json()) as JsonObject;
-  if (!isObject(info)) throw new ComfyUIError('ComfyUI 返回的 object_info 格式异常');
+  if (!isObject(info)) throw new ComfyUIError('object_info ComfyUI trả về sai định dạng');
   return { ...parseObjectInfo(info), mode: 'browser', fetchedAt: Date.now() };
 }
 
 async function fetchViaServer(url: string, signal?: AbortSignal): Promise<ComfyModelLists> {
   const context = getContext();
-  if (!context) throw new ComfyUIError('SillyTavern 上下文不可用');
+  if (!context) throw new ComfyUIError('Không dùng được ngữ cảnh SillyTavern');
   const post = async (path: string): Promise<unknown> => {
     const response = await fetch(`${SERVER_BASE}/${path}`, {
       method: 'POST',
@@ -124,7 +124,7 @@ async function fetchViaServer(url: string, signal?: AbortSignal): Promise<ComfyM
       body: JSON.stringify({ url: url.trim() }),
       signal,
     });
-    if (!response.ok) throw await responseError(response, 'ST 后端读取 ComfyUI 模型列表失败');
+    if (!response.ok) throw await responseError(response, 'Backend ST đọc danh sách model ComfyUI thất bại');
     return response.json();
   };
   const [models, samplers, schedulers, vaes] = await Promise.all([
@@ -153,7 +153,7 @@ export async function fetchComfyModelLists(
   options?: { force?: boolean; signal?: AbortSignal },
 ): Promise<ComfyModelLists> {
   const key = url.trim();
-  if (!key) throw new ComfyUIError('请先填写 ComfyUI 服务地址');
+  if (!key) throw new ComfyUIError('Hãy điền địa chỉ dịch vụ ComfyUI trước');
   if (!options?.force && cache.has(key)) return cache.get(key)!;
 
   let lists: ComfyModelLists;

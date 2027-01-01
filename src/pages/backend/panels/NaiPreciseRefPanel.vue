@@ -87,21 +87,21 @@ const search = ref('');
 const SEARCH_THRESHOLD = 6;
 
 const REF_TYPE_OPTIONS: { value: NaiPreciseRefType; label: string }[] = [
-  { value: 'character&style', label: '角色 + 画风' },
-  { value: 'character', label: '仅角色' },
-  { value: 'style', label: '仅画风' },
-  { value: 'costume', label: '仅服装 (V5)' },
+  { value: 'character&style', label: 'Nhân vật + phong cách' },
+  { value: 'character', label: 'Chỉ nhân vật' },
+  { value: 'style', label: 'Chỉ phong cách' },
+  { value: 'costume', label: 'Chỉ trang phục (V5)' },
 ];
 
 const REF_TYPE_SHORT: Record<NaiPreciseRefType, string> = {
-  'character&style': '角色+画风',
-  character: '角色',
-  style: '画风',
-  costume: '服装',
+  'character&style': 'Nhân vật + phong cách',
+  character: 'Nhân vật',
+  style: 'Phong cách',
+  costume: 'Trang phục',
 };
 
 function shortType(refType: NaiPreciseRefType): string {
-  return REF_TYPE_SHORT[refType] ?? '角色+画风';
+  return REF_TYPE_SHORT[refType] ?? 'Nhân vật + phong cách';
 }
 
 function displayStrengthValue(strength: number): number {
@@ -139,7 +139,7 @@ const showAvatarInGrid = computed(() => {
   const q = search.value.trim().toLowerCase();
   if (!q) return true;
   return (
-    '封面'.includes(q) ||
+    'Ảnh bìa'.includes(q) ||
     props.avatarSlot.name.toLowerCase().includes(q) ||
     props.avatarSlot.options.matchName.toLowerCase().includes(q)
   );
@@ -152,7 +152,7 @@ const isCostumeUnsupported = (refType: NaiPreciseRefType) =>
 
 function defaultRefName(fileName: string, index: number): string {
   const stem = fileName.replace(/\.[^.]+$/, '').trim();
-  return stem || `参考-${props.items.length + index + 1}`;
+  return stem || `Tham chiếu-${props.items.length + index + 1}`;
 }
 
 async function addImageDataUrl(
@@ -162,7 +162,7 @@ async function addImageDataUrl(
 ) {
   const target = props.ensureList ? props.ensureList() : props.items;
   if (target.length >= PRECISE_REF_MAX_COUNT) {
-    toastr.warning(`单个列表最多保留 ${PRECISE_REF_MAX_COUNT} 张参考图`, '柏宝绘');
+    toastr.warning(`Mỗi danh sách giữ tối đa ${PRECISE_REF_MAX_COUNT} ảnh tham chiếu`, 'Bách Bảo Hội');
     return false;
   }
   const image = stripDataUrl(dataUrl);
@@ -196,12 +196,12 @@ async function ingestFiles(files: File[]) {
     }
     if (added > 0) {
       toastr.success(
-        added === 1 ? '参考图已添加(出图时按模型自动适配尺寸)' : `已添加 ${added} 张参考图`,
-        '柏宝绘',
+        added === 1 ? 'Đã thêm ảnh tham chiếu (khi tạo ảnh tự chỉnh kích thước theo model)' : `Đã thêm ${added} ảnh tham chiếu`,
+        'Bách Bảo Hội',
       );
     }
   } catch (error) {
-    toastr.error(errorMessage(error), '添加参考图失败');
+    toastr.error(errorMessage(error), 'Thêm ảnh tham chiếu thất bại');
   } finally {
     uploading.value = false;
   }
@@ -346,20 +346,20 @@ const MACRO_USER = '{{user}}';
 const matchQuickChips = computed(() =>
   props.scope === 'card'
     ? [
-        { label: '固定使用(蓝灯)', value: '' },
-        { label: '仅当前角色卡', value: MACRO_CHAR },
-        { label: '仅玩家', value: MACRO_USER },
+        { label: 'Dùng cố định (đèn xanh dương)', value: '' },
+        { label: 'Chỉ thẻ nhân vật hiện tại', value: MACRO_CHAR },
+        { label: 'Chỉ người chơi', value: MACRO_USER },
       ]
     : [
-        { label: '固定使用(蓝灯)', value: '' },
-        { label: '仅玩家出场', value: MACRO_USER },
+        { label: 'Dùng cố định (đèn xanh dương)', value: '' },
+        { label: 'Chỉ khi người chơi xuất hiện', value: MACRO_USER },
       ],
 );
 
 const matchPlaceholder = computed(() =>
   props.scope === 'global'
-    ? `留空为固定使用，多个关键词用逗号分隔（可填角色名、标签或 ${MACRO_USER}）`
-    : `留空为固定使用，多个关键词用逗号分隔（可填角色名、标签或 ${MACRO_CHAR}）`,
+    ? `Để trống là dùng cố định, nhiều từ khoá cách nhau bằng dấu phẩy (điền được tên nhân vật, thẻ hoặc ${MACRO_USER})`
+    : `Để trống là dùng cố định, nhiều từ khoá cách nhau bằng dấu phẩy (điền được tên nhân vật, thẻ hoặc ${MACRO_CHAR})`,
 );
 
 /** 打开弹窗时尽力加载高清原图用于预览(失败无缝回落缩略图)。 */
@@ -419,7 +419,7 @@ async function confirmRemoveItem() {
     try {
       await deletePreciseRefData(item);
     } catch (error) {
-      console.warn(`[柏宝绘] 删除精准参考「${item.name}」的数据文件失败:`, error);
+      console.warn(`[Bách Bảo Hội] Xoá file dữ liệu Tham chiếu chính xác “${item.name}” thất bại:`, error);
     }
     const i = props.items.indexOf(item);
     if (i >= 0) props.items.splice(i, 1);
@@ -450,9 +450,9 @@ const canUploadMore = computed(() => props.items.length < PRECISE_REF_MAX_COUNT)
       v-model="search"
       class="bbi-input pr-search"
       type="search"
-      placeholder="搜索参考图名称或触发关键词…"
+      placeholder="Tìm theo tên ảnh hoặc từ khoá kích hoạt…"
       spellcheck="false"
-      aria-label="搜索精准参考"
+      aria-label="Tìm Tham chiếu chính xác"
     />
 
     <div class="pr-grid">
@@ -466,7 +466,7 @@ const canUploadMore = computed(() => props.items.length < PRECISE_REF_MAX_COUNT)
           class="pr-art"
           role="button"
           tabindex="0"
-          :title="`点击编辑封面参考设置 · ${avatarSlot.name}`"
+          :title="`Bấm để sửa thiết lập tham chiếu ảnh bìa · ${avatarSlot.name}`"
           @click="openAvatarEdit"
           @keydown.enter.prevent="openAvatarEdit"
           @keydown.space.prevent="openAvatarEdit"
@@ -478,23 +478,23 @@ const canUploadMore = computed(() => props.items.length < PRECISE_REF_MAX_COUNT)
             loading="lazy"
             decoding="async"
           />
-          <span class="pr-corner-tag">封面</span>
+          <span class="pr-corner-tag">Ảnh bìa</span>
           <button
             class="pr-toggle-dot"
             :class="{ 'is-on': avatarSlot.enabled }"
             type="button"
             :aria-pressed="avatarSlot.enabled"
-            :title="avatarSlot.enabled ? '已启用封面参考(点此关闭)' : '未启用封面参考(点此开启)'"
+            :title="avatarSlot.enabled ? 'Đang bật tham chiếu ảnh bìa (bấm để tắt)' : 'Chưa bật tham chiếu ảnh bìa (bấm để bật)'"
             @click="toggleAvatarQuick"
           >
             <Icon v-if="avatarSlot.enabled" name="check" :size="11" />
           </button>
           <span v-if="avatarSlot.enabled && isCostumeUnsupported(avatarSlot.options.refType)" class="pr-warn-ribbon">
-            4.5 不支持服装
+            4.5 không hỗ trợ trang phục
           </span>
         </div>
         <button class="pr-caption" type="button" @click="openAvatarEdit">
-          <span class="pr-caption-name">角色卡封面</span>
+          <span class="pr-caption-name">Ảnh bìa thẻ nhân vật</span>
           <span class="pr-caption-sub">
             {{
               avatarSlot.enabled
@@ -503,7 +503,7 @@ const canUploadMore = computed(() => props.items.length < PRECISE_REF_MAX_COUNT)
                     avatarSlot.options.strength,
                     avatarSlot.options.matchName,
                   )
-                : '未启用 · 直连原图'
+                : 'Chưa bật'
             }}
           </span>
         </button>
@@ -520,7 +520,7 @@ const canUploadMore = computed(() => props.items.length < PRECISE_REF_MAX_COUNT)
           class="pr-art"
           role="button"
           tabindex="0"
-          :title="`点击编辑「${item.name}」`"
+          :title="`Bấm để sửa “${item.name}”`"
           @click="openItemEdit(item)"
           @keydown.enter.prevent="openItemEdit(item)"
           @keydown.space.prevent="openItemEdit(item)"
@@ -541,22 +541,22 @@ const canUploadMore = computed(() => props.items.length < PRECISE_REF_MAX_COUNT)
             :class="{ 'is-on': item.enabled }"
             type="button"
             :aria-pressed="item.enabled"
-            :title="item.enabled ? '已启用(点此停用)' : '已停用(点此启用)'"
+            :title="item.enabled ? 'Đang bật (bấm để tắt)' : 'Đang tắt (bấm để bật)'"
             @click="toggleItemQuick(item, $event)"
           >
             <Icon v-if="item.enabled" name="check" :size="11" />
           </button>
           <span v-if="item.enabled && isCostumeUnsupported(item.refType)" class="pr-warn-ribbon">
-            4.5 不支持服装
+            4.5 không hỗ trợ trang phục
           </span>
         </div>
         <button class="pr-caption" type="button" @click="openItemEdit(item)">
-          <span class="pr-caption-name">{{ item.name || '未命名参考' }}</span>
+          <span class="pr-caption-name">{{ item.name || 'Tham chiếu chưa đặt tên' }}</span>
           <span class="pr-caption-sub">
             {{
               item.enabled
                 ? tileSubtitle(item.refType, item.strength, item.matchName)
-                : '已停用'
+                : 'Đang tắt'
             }}
           </span>
         </button>
@@ -569,25 +569,25 @@ const canUploadMore = computed(() => props.items.length < PRECISE_REF_MAX_COUNT)
           :class="{ 'is-dragging': dragging }"
           type="button"
           :disabled="uploading"
-          title="点击选择图片,或直接把图片拖到这里(支持多选)"
+          title="Bấm để chọn ảnh, hoặc kéo thả ảnh vào đây (chọn được nhiều)"
           @click="fileInput?.click()"
           @dragover.prevent="dragging = true"
           @dragleave="dragging = false"
           @drop.prevent="onDropFiles"
         >
           <Icon name="plus" :size="20" class="pr-add-icon" />
-          <span class="pr-add-label">{{ uploading ? '上传中…' : '添加参考图' }}</span>
+          <span class="pr-add-label">{{ uploading ? 'Đang tải…' : 'Thêm ảnh tham chiếu' }}</span>
         </button>
         <span class="pr-caption pr-caption--static">
           <span class="pr-caption-sub">
-            {{ scope === 'card' ? '支持多选 / 拖图' : '通用画风或自设' }}
+            {{ scope === 'card' ? 'Chọn nhiều / kéo thả' : 'Phong cách chung hoặc nhân vật tự tạo' }}
           </span>
         </span>
       </div>
     </div>
 
     <p v-if="search.trim() && !filteredRefs.length && !showAvatarInGrid" class="pr-no-match">
-      没有匹配「{{ search }}」的参考图。
+      Không có ảnh tham chiếu khớp “{{ search }}”.
     </p>
 
     <!-- ===== 统一编辑弹窗(封面与上传图共用) ===== -->
@@ -597,13 +597,13 @@ const canUploadMore = computed(() => props.items.length < PRECISE_REF_MAX_COUNT)
         class="bbi-modal pr-modal"
         role="dialog"
         aria-modal="true"
-        :aria-label="editingIsAvatar ? '编辑角色卡封面参考' : '编辑精准参考'"
+        :aria-label="editingIsAvatar ? 'Sửa tham chiếu ảnh bìa' : 'Sửa Tham chiếu chính xác'"
       >
         <header class="bbi-modal-head">
           <span class="bbi-modal-title">
-            {{ editingIsAvatar ? '角色卡封面参考' : '编辑精准参考' }}
+            {{ editingIsAvatar ? 'Tham chiếu ảnh bìa thẻ' : 'Sửa Tham chiếu chính xác' }}
           </span>
-          <button class="bbi-icon-mini" type="button" title="关闭" aria-label="关闭" @click="closeEdit">
+          <button class="bbi-icon-mini" type="button" title="Đóng" aria-label="Đóng" @click="closeEdit">
             <Icon name="close" />
           </button>
         </header>
@@ -621,19 +621,19 @@ const canUploadMore = computed(() => props.items.length < PRECISE_REF_MAX_COUNT)
           </div>
           <div class="pr-modal-meta">
             <div class="pr-modal-meta-title">
-              {{ editingIsAvatar ? avatarSlot?.name || '角色卡封面' : editingItem?.name || '未命名参考' }}
+              {{ editingIsAvatar ? avatarSlot?.name || 'Ảnh bìa thẻ nhân vật' : editingItem?.name || 'Tham chiếu chưa đặt tên' }}
             </div>
             <p class="pr-modal-meta-sub">
               <template v-if="editingIsAvatar">
-                直接读取 ST 角色卡封面原图，不占额外空间；更换角色卡封面时自动同步。
+                Đọc trực tiếp ảnh bìa gốc của thẻ ST, không tốn thêm dung lượng; đổi ảnh bìa thì tự đồng bộ.
               </template>
               <template v-else>
-                无需预编码，出图时按当前 NAI 模型自动裁切适配。每张生效参考图额外消耗 5 Anlas。
+                Không cần mã hoá trước, khi tạo ảnh tự cắt cúp theo model NAI hiện tại. Mỗi ảnh tham chiếu có hiệu lực tốn thêm 5 Anlas.
               </template>
             </p>
             <label class="pr-modal-enable">
               <input v-model="editEnabled" type="checkbox" class="bbi-checkbox" />
-              <span>{{ editEnabled ? '出图时已启用' : '当前未启用' }}</span>
+              <span>{{ editEnabled ? 'Đang bật khi tạo ảnh' : 'Hiện chưa bật' }}</span>
             </label>
           </div>
         </div>
@@ -641,23 +641,23 @@ const canUploadMore = computed(() => props.items.length < PRECISE_REF_MAX_COUNT)
         <!-- 下方分组设置行(对齐全站 grp 语言) -->
         <div class="pr-grp">
           <label v-if="!editingIsAvatar && editingItem" class="pr-grp-row">
-            <span class="pr-grp-label">名称</span>
+            <span class="pr-grp-label">Tên</span>
             <input
               v-model="editingItem.name"
               class="bbi-input pr-grp-input"
               type="text"
-              placeholder="参考图名称"
+              placeholder="Tên ảnh tham chiếu"
               spellcheck="false"
             />
           </label>
 
           <div class="pr-grp-row">
-            <span class="pr-grp-label">参考类型</span>
+            <span class="pr-grp-label">Loại tham chiếu</span>
             <BbiSelect
               class="pr-grp-select"
               :model-value="editRefType"
               :options="REF_TYPE_OPTIONS"
-              aria-label="参考类型"
+              aria-label="Loại tham chiếu"
               @update:model-value="editRefType = normalizePreciseRefType($event)"
             />
           </div>
@@ -665,11 +665,11 @@ const canUploadMore = computed(() => props.items.length < PRECISE_REF_MAX_COUNT)
           <label
             v-if="caps.outfit && supportsSameOutfit(editRefType)"
             class="pr-grp-row is-clickable"
-            title="开启:尽量沿用参考图中的服装;关闭:允许按提示词换装"
+            title="Bật: cố giữ trang phục trong ảnh tham chiếu; tắt: cho phép đổi trang phục theo prompt"
           >
             <span class="pr-grp-label">
-              优先同服装
-              <small class="pr-grp-sub">关闭后允许按剧情提示词自由换装</small>
+              Ưu tiên giữ trang phục
+              <small class="pr-grp-sub">Tắt đi thì được đổi trang phục theo prompt cốt truyện</small>
             </span>
             <input v-model="editPreferSameOutfit" type="checkbox" class="bbi-checkbox" />
           </label>
@@ -677,9 +677,9 @@ const canUploadMore = computed(() => props.items.length < PRECISE_REF_MAX_COUNT)
           <div class="pr-grp-row is-stack">
             <div class="pr-grp-slider-head">
               <span class="pr-grp-label">
-                参考强度
+                Cường độ tham chiếu
                 <small v-if="!caps.outfit && editRawStrength > 1" class="pr-grp-sub">
-                  NAI 4.5 上限为 1，发请求时自动按 1 生效
+                  NAI 4.5 tối đa là 1, khi gửi yêu cầu tự tính là 1
                 </small>
               </span>
               <input
@@ -689,7 +689,7 @@ const canUploadMore = computed(() => props.items.length < PRECISE_REF_MAX_COUNT)
                 :max="caps.maxStrength"
                 step="any"
                 :value="displayStrengthValue(editRawStrength)"
-                aria-label="参考强度数值"
+                aria-label="Giá trị cường độ tham chiếu"
                 @change="commitEditStrength"
               />
             </div>
@@ -700,7 +700,7 @@ const canUploadMore = computed(() => props.items.length < PRECISE_REF_MAX_COUNT)
               :max="caps.maxStrength"
               step="0.05"
               :value="displayStrengthValue(editRawStrength)"
-              aria-label="参考强度"
+              aria-label="Cường độ tham chiếu"
               @input="setEditStrength(($event.target as HTMLInputElement).value)"
             />
           </div>
@@ -708,8 +708,8 @@ const canUploadMore = computed(() => props.items.length < PRECISE_REF_MAX_COUNT)
           <div v-if="caps.fidelity" class="pr-grp-row is-stack">
             <div class="pr-grp-slider-head">
               <span class="pr-grp-label">
-                忠实度
-                <small class="pr-grp-sub">NAI 4.5 专用，越高越贴近参考图细节</small>
+                Độ trung thực
+                <small class="pr-grp-sub">Riêng NAI 4.5, càng cao càng sát chi tiết ảnh tham chiếu</small>
               </span>
               <input
                 class="bbi-input pr-grp-num"
@@ -718,7 +718,7 @@ const canUploadMore = computed(() => props.items.length < PRECISE_REF_MAX_COUNT)
                 max="1"
                 step="any"
                 :value="editFidelity"
-                aria-label="忠实度数值"
+                aria-label="Giá trị độ trung thực"
                 @change="commitEditFidelity"
               />
             </div>
@@ -729,16 +729,16 @@ const canUploadMore = computed(() => props.items.length < PRECISE_REF_MAX_COUNT)
               max="1"
               step="0.05"
               :value="editFidelity"
-              aria-label="忠实度"
+              aria-label="Độ trung thực"
               @input="setEditFidelity(($event.target as HTMLInputElement).value)"
             />
           </div>
 
           <div class="pr-grp-row is-stack">
             <span class="pr-grp-label">
-              触发关键词
+              Từ khoá kích hoạt
               <small class="pr-grp-sub">
-                触发关键词时使用该参考图，类似世界书绿灯。留空为固定使用，类似世界书蓝灯
+                Gặp từ khoá thì dùng ảnh tham chiếu này, giống đèn xanh lá của world book. Để trống là dùng cố định, giống đèn xanh dương
               </small>
             </span>
             <input
@@ -747,7 +747,7 @@ const canUploadMore = computed(() => props.items.length < PRECISE_REF_MAX_COUNT)
               type="text"
               :placeholder="matchPlaceholder"
               spellcheck="false"
-              aria-label="触发关键词"
+              aria-label="Từ khoá kích hoạt"
               @blur="trimEditMatchName"
             />
             <div class="pr-quick-chips">
@@ -766,7 +766,7 @@ const canUploadMore = computed(() => props.items.length < PRECISE_REF_MAX_COUNT)
         </div>
 
         <p v-if="isCostumeUnsupported(editRefType)" class="pr-modal-warn">
-          仅 NAI 5 支持「仅服装」参考，当前 4.5 方案出图时会自动跳过此条。
+          Chỉ NAI 5 hỗ trợ tham chiếu “chỉ trang phục”, phương án 4.5 hiện tại sẽ tự bỏ qua mục này khi tạo ảnh.
         </p>
 
         <footer class="bbi-modal-foot">
@@ -776,10 +776,10 @@ const canUploadMore = computed(() => props.items.length < PRECISE_REF_MAX_COUNT)
             type="button"
             @click="confirmDeleteOpen = true"
           >
-            <Icon name="trash" /> 删除
+            <Icon name="trash" /> Xoá
           </button>
           <span class="bbi-modal-foot-spacer"></span>
-          <button class="bbi-btn bbi-btn-primary" type="button" @click="closeEdit">完成</button>
+          <button class="bbi-btn bbi-btn-primary" type="button" @click="closeEdit">Xong</button>
         </footer>
       </div>
     </ModalMask>
@@ -787,14 +787,14 @@ const canUploadMore = computed(() => props.items.length < PRECISE_REF_MAX_COUNT)
     <ConfirmDialog
       v-model:open="confirmDeleteOpen"
       top-layer
-      title="删除参考图"
-      :confirm-text="deleting ? '删除中…' : '删除'"
+      title="Xoá ảnh tham chiếu"
+      :confirm-text="deleting ? 'Đang xoá…' : 'Xoá'"
       confirm-icon="trash"
       tone="danger"
       :busy="deleting"
       @confirm="confirmRemoveItem"
     >
-      确定删除参考图「{{ editingItem?.name || '未命名参考' }}」及其图片文件吗？
+      Chắc chắn xoá ảnh tham chiếu “{{ editingItem?.name || 'Tham chiếu chưa đặt tên' }}” và file ảnh của nó?
     </ConfirmDialog>
   </div>
 </template>
@@ -959,9 +959,7 @@ const canUploadMore = computed(() => props.items.length < PRECISE_REF_MAX_COUNT)
   font-size: 12px;
   font-weight: 600;
   color: var(--bbi-ink);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: break-word;
 }
 .pr-tile.is-off .pr-caption-name {
   color: var(--bbi-ink-soft);
@@ -969,9 +967,7 @@ const canUploadMore = computed(() => props.items.length < PRECISE_REF_MAX_COUNT)
 .pr-caption-sub {
   font-size: 11px;
   color: var(--bbi-ink-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: break-word;
 }
 
 /* 末尾「添加参考图」虚线瓷砖 */

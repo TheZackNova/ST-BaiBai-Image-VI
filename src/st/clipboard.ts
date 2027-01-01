@@ -22,7 +22,7 @@ function legacyCopy(text: string): boolean {
   }
 }
 
-export async function copyText(text: string, okMessage = '已复制'): Promise<boolean> {
+export async function copyText(text: string, okMessage = 'Đã sao chép'): Promise<boolean> {
   if (!text) return false;
 
   try {
@@ -36,10 +36,10 @@ export async function copyText(text: string, okMessage = '已复制'): Promise<b
       throw new Error('Clipboard copy failed');
     }
 
-    toastr.success(okMessage, '柏宝绘');
+    toastr.success(okMessage, 'Bách Bảo Hội');
     return true;
   } catch {
-    toastr.error('复制失败，请手动选择文本', '柏宝绘');
+    toastr.error('Sao chép thất bại, hãy chọn chữ và chép tay', 'Bách Bảo Hội');
     return false;
   }
 }

@@ -28,11 +28,11 @@ export interface ThemeDef {
 }
 
 export const THEMES: ThemeDef[] = [
-  { value: 'day', label: '日间', icon: 'sun' },
-  { value: 'night', label: '夜间', icon: 'moon' },
-  { value: 'pastel', label: '粉彩', icon: 'sparkles' },
-  { value: 'green', label: '木白', icon: 'sparkles' },
-  { value: 'st', label: '跟随ST', icon: 'plug' },
+  { value: 'day', label: 'Sáng', icon: 'sun' },
+  { value: 'night', label: 'Tối', icon: 'moon' },
+  { value: 'pastel', label: 'Pastel', icon: 'sparkles' },
+  { value: 'green', label: 'Gỗ trắng', icon: 'sparkles' },
+  { value: 'st', label: 'Theo ST', icon: 'plug' },
 ];
 
 interface UiState {
@@ -60,9 +60,9 @@ interface UiState {
 /** 悬浮球形状 */
 export type OrbShape = 'bookmark' | 'circle' | 'square';
 export const ORB_SHAPES: { value: OrbShape; label: string }[] = [
-  { value: 'bookmark', label: '书签' },
-  { value: 'circle', label: '圆形' },
-  { value: 'square', label: '方形' },
+  { value: 'bookmark', label: 'Bookmark' },
+  { value: 'circle', label: 'Hình tròn' },
+  { value: 'square', label: 'Hình vuông' },
 ];
 function validOrbShape(s: string): OrbShape {
   return s === 'bookmark' || s === 'circle' || s === 'square' ? s : 'bookmark';

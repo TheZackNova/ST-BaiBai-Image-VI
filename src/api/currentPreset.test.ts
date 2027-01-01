@@ -358,13 +358,13 @@ describe('ST 当前预设生成（酒馆助手实验适配）', () => {
   it('指定预设为空时明确提示，不回落到当前预设', async () => {
     const generate = vi.fn(async (_config: Record<string, any>) => '不应请求');
     vi.stubGlobal('TavernHelper', { generate });
-    await expect(requestViaPreset('任务', { presetName: '  ' })).rejects.toThrow('请先选择');
+    await expect(requestViaPreset('任务', { presetName: '  ' })).rejects.toThrow('Hãy chọn preset');
     expect(generate).not.toHaveBeenCalled();
   });
 
   it('没有酒馆助手时给出可操作的错误，不发起请求', async () => {
     expect(isStPresetAvailable('任何预设')).toBeNull();
-    await expect(requestViaPreset('任务')).rejects.toThrow('需要安装并启用「酒馆助手」');
+    await expect(requestViaPreset('任务')).rejects.toThrow('cần cài và bật Tavern Helper');
     expect(h.beginLlm).not.toHaveBeenCalled();
   });
 
@@ -431,10 +431,10 @@ describe('ST 当前预设生成（酒馆助手实验适配）', () => {
       }),
     });
 
-    await expect(requestViaPreset('任务')).rejects.toThrow('空回复');
+    await expect(requestViaPreset('任务')).rejects.toThrow('Phản hồi rỗng');
     expect(String(fetchSpy.mock.calls[0][1]?.body)).not.toContain('bbi-autotag-');
     expect(String(fetchSpy.mock.calls[0][1]?.body)).toContain('按协议输出 JSON');
-    expect(h.failLlm).toHaveBeenCalledWith(1, '空回复', false, JSON.stringify(upstream, null, 2));
+    expect(h.failLlm).toHaveBeenCalledWith(1, 'Phản hồi rỗng', false, JSON.stringify(upstream, null, 2));
   });
 
   it('流式 SSE 被中途审查掐断返回空内容时，保留已收到的流式诊断与 finish_reason', async () => {
@@ -474,7 +474,7 @@ describe('ST 当前预设生成（酒馆助手实验适配）', () => {
       }),
     });
 
-    await expect(requestViaPreset('任务', { channel })).rejects.toThrow('空回复');
+    await expect(requestViaPreset('任务', { channel })).rejects.toThrow('Phản hồi rỗng');
     const failArg = h.failLlm.mock.calls[0][3] as string;
     expect(JSON.parse(failArg)).toMatchObject({
       stream: true,

@@ -95,7 +95,7 @@ import { computed, onMounted, reactive, ref } from 'vue';
 const inUse = computed(() => settings.defaultBackend === 'nai');
 
 function errorMessage(error: unknown): string {
-  if (error instanceof DOMException && error.name === 'AbortError') return '操作已取消';
+  if (error instanceof DOMException && error.name === 'AbortError') return 'Đã huỷ thao tác';
   return error instanceof Error ? error.message : String(error);
 }
 
@@ -116,9 +116,9 @@ const deleteOpen = computed({
   },
 });
 const DELETE_TITLES: Record<DeleteTarget['type'], string> = {
-  plan: '删除出图方案',
-  prompt: '删除提示词',
-  endpoint: '删除接入点',
+  plan: 'Xoá phương án tạo ảnh',
+  prompt: 'Xoá prompt',
+  endpoint: 'Xoá điểm kết nối',
 };
 
 function confirmDelete() {
@@ -131,7 +131,7 @@ function confirmDelete() {
 }
 
 function planNames(plans: NaiPlan[]): string {
-  return plans.map(p => `「${p.name || '未命名方案'}」`).join('');
+  return plans.map(p => `“${p.name || 'Phương án chưa đặt tên'}”`).join('');
 }
 
 /** 按**解析后**的引用统计:悬空引用回落到谁,就算谁在用(与出图实际取值同口径)。 */
@@ -180,7 +180,7 @@ function closePlan() {
 function addPlan() {
   // 新方案沿用当前方案的接入点、提示词与出场策略:多数人共用一套,省得每次新建都再选一遍
   const created: NaiPlan = {
-    ...newNaiPlan(`方案 ${settings.nai.plans.length + 1}`),
+    ...newNaiPlan(`Phương án ${settings.nai.plans.length + 1}`),
     endpointId: naiEndpointFor(active.value).id,
     promptSetId: naiPromptSetFor(active.value).id,
     castMode: active.value.castMode,
@@ -194,7 +194,7 @@ function duplicatePlan(source: NaiPlan) {
   const created: NaiPlan = {
     ...source,
     id: newNaiPlan().id,
-    name: `${source.name || '未命名方案'} 副本`,
+    name: `${source.name || 'Phương án chưa đặt tên'} - bản sao`,
     vibeIds: [...source.vibeIds],
   };
   const list = settings.nai.plans;
@@ -204,7 +204,7 @@ function duplicatePlan(source: NaiPlan) {
 }
 
 function askRemovePlan(target: NaiPlan) {
-  pendingDelete.value = { type: 'plan', id: target.id, name: target.name || '未命名方案' };
+  pendingDelete.value = { type: 'plan', id: target.id, name: target.name || 'Phương án chưa đặt tên' };
 }
 
 function removePlan(id: string) {
@@ -227,9 +227,9 @@ async function onTestConnection() {
   try {
     // 测当前方案所用的接入点,与出图同一份连接
     const result = await testNaiConnection(effectiveNai());
-    toastr.success(result.message, `NAI 连接 · ${name}`);
+    toastr.success(result.message, `Kết nối NAI · ${name}`);
   } catch (error) {
-    toastr.error(errorMessage(error), `NAI 连接失败 · ${name}`);
+    toastr.error(errorMessage(error), `Kết nối NAI thất bại · ${name}`);
   } finally {
     testing.value = false;
   }
@@ -238,7 +238,7 @@ async function onTestConnection() {
 /* —— 方案弹窗:来源 —— */
 
 const endpointOptions = computed(() =>
-  settings.nai.endpoints.map(e => ({ value: e.id, label: e.name || '未命名接入点' })),
+  settings.nai.endpoints.map(e => ({ value: e.id, label: e.name || 'Điểm kết nối chưa đặt tên' })),
 );
 
 /** 取解析后的那个:存的 id 悬空时下拉也显示实际生效的那条,不显示空白。 */
@@ -256,7 +256,7 @@ const promptLibrary = computed<NaiPromptSet[]>(() => [
 ]);
 
 const promptOptions = computed(() =>
-  promptLibrary.value.map(p => ({ value: p.id, label: p.name || '未命名提示词' })),
+  promptLibrary.value.map(p => ({ value: p.id, label: p.name || 'Prompt chưa đặt tên' })),
 );
 
 const planPromptSetId = computed<string>({
@@ -268,7 +268,7 @@ const planPromptSetId = computed<string>({
 
 const planPromptSetHint = computed(() => {
   const set = naiPromptSetFor(plan.value);
-  return BUILTIN_NAI_PROMPT_HINTS[set.id] ?? (set.baseId ? `自定义（基于${builtinNaiPromptSet(set.baseId).name.replace(/\(内置\)$/, '')}）` : '自定义提示词');
+  return BUILTIN_NAI_PROMPT_HINTS[set.id] ?? (set.baseId ? `Tự chỉnh (dựa trên ${builtinNaiPromptSet(set.baseId).name.replace(/\(có sẵn\)$/, '')})` : 'Prompt tự chỉnh');
 });
 
 const castModeOptions = CAST_MODES.map(m => ({ value: m.value, label: m.label }));
@@ -287,15 +287,15 @@ const planCastModeDesc = computed(
 type PromptTab = 'spec' | 'thinking';
 
 const PROMPT_TABS: { value: PromptTab; label: string }[] = [
-  { value: 'spec', label: '书写规范' },
-  { value: 'thinking', label: '思维链' },
+  { value: 'spec', label: 'Quy cách viết' },
+  { value: 'thinking', label: 'Chuỗi suy luận' },
 ];
 
 // 与 ComfyUIPanel / autoTag/prompt.ts expandNlSections 同一组自然语言条件段宏
 const NL_SECTION_MACROS = [
-  { token: '{{#nl}}', desc: '条件段开头：到 {{/nl}} 为止的内容只在开启「生成自然语言」时保留。' },
-  { token: '{{^nl}}', desc: '条件段开头：到 {{/nl}} 为止的内容只在关闭「生成自然语言」时保留。' },
-  { token: '{{/nl}}', desc: '条件段结尾，与 {{#nl}} 或 {{^nl}} 配对使用；不支持嵌套。' },
+  { token: '{{#nl}}', desc: 'Mở đoạn điều kiện: nội dung tới {{/nl}} chỉ giữ khi bật “Tạo ngôn ngữ tự nhiên”.' },
+  { token: '{{^nl}}', desc: 'Mở đoạn điều kiện: nội dung tới {{/nl}} chỉ giữ khi tắt “Tạo ngôn ngữ tự nhiên”.' },
+  { token: '{{/nl}}', desc: 'Đóng đoạn điều kiện, đi cặp với {{#nl}} hoặc {{^nl}}; không lồng nhau được.' },
 ];
 
 interface PromptEditing {
@@ -325,13 +325,13 @@ const promptText = computed<string>({
 /** 库列表第二行:定位说明 + 谁在用它(改共享提示词前一眼能看到用途与波及面)。 */
 function promptSetMeta(set: NaiPromptSet): string {
   const users = plansUsingPromptSet(set.id);
-  const usage = users.length ? `${planNames(users)}在用` : '';
+  const usage = users.length ? `${planNames(users)} đang dùng` : '';
   if (isBuiltinNaiPromptSet(set.id)) {
     const hint = BUILTIN_NAI_PROMPT_HINTS[set.id];
-    const parts = [hint, usage || '只读,随插件更新'].filter(Boolean);
+    const parts = [hint, usage || 'Chỉ đọc, cập nhật theo plugin'].filter(Boolean);
     return parts.join(' · ');
   }
-  return usage || '暂无方案使用';
+  return usage || 'Chưa phương án nào dùng';
 }
 
 function uniquePromptSetName(base: string): string {
@@ -379,9 +379,9 @@ function startNewPromptSet(source: NaiPromptSet | null = null, planId = '') {
   const baseId = promptBaseId(source);
   const rawName = source
     ? isBuiltinNaiPromptSet(source.id)
-      ? `${source.name.replace(/\(内置\)$/, '')} 自定义`
-      : `${source.name} 副本`
-    : '我的 NAI 提示词';
+      ? `${source.name.replace(/\(có sẵn\)$/, '')} tự chỉnh`
+      : `${source.name} - bản sao`
+    : 'Prompt NAI của tôi';
   const set = newNaiPromptSet(uniquePromptSetName(rawName), baseId);
   editingPrompt.value = { id: set.id, baseId, readonly: false, isNew: true, planId };
   loadPromptDraft(source ?? set, set.name, baseId);
@@ -405,7 +405,7 @@ function savePromptSet() {
   // 与所基于的内置一字不差就存空串:回落对应内置、随插件版本更新(同 ComfyUIPanel 口径)
   const spec = promptDraft.spec.trim() === base.spec.trim() ? '' : promptDraft.spec;
   const thinking = promptDraft.thinking.trim() === base.thinking.trim() ? '' : promptDraft.thinking;
-  const name = promptDraft.name.trim() || '未命名提示词';
+  const name = promptDraft.name.trim() || 'Prompt chưa đặt tên';
   const baseId = base.id !== BUILTIN_NAI_PROMPT_ID ? base.id : undefined;
 
   if (e.isNew) {
@@ -415,7 +415,7 @@ function savePromptSet() {
   } else {
     const target = settings.nai.promptSets.find(p => p.id === e.id);
     if (!target) {
-      toastr.error('这套提示词已被删除', '柏宝绘');
+      toastr.error('Bộ prompt này đã bị xoá', 'Bách Bảo Hội');
       closePromptSet();
       return;
     }
@@ -436,9 +436,9 @@ function resetPromptTab() {
 
 const promptResetLabel = computed(() => {
   const e = editingPrompt.value;
-  if (!e) return '恢复内置';
-  const baseName = builtinNaiPromptSet(e.baseId).name.replace(/\(内置\)$/, '');
-  return `恢复「${baseName}」`;
+  if (!e) return 'Khôi phục bản có sẵn';
+  const baseName = builtinNaiPromptSet(e.baseId).name.replace(/\(có sẵn\)$/, '');
+  return `Khôi phục “${baseName}”`;
 });
 
 function insertPromptMacro(token: string) {
@@ -450,28 +450,28 @@ const promptMacros = computed(() => (editingPrompt.value && !editingPrompt.value
 const promptTabHint = computed(() => {
   if (!editingPrompt.value) return '';
   if (promptTab.value === 'spec') {
-    return '拼进自动 tag 请求,定义 Base Prompt、原生 Character Prompts 与英文自然语言写法。可用条件段按方案的「生成自然语言」开关取舍。';
+    return 'Được ghép vào yêu cầu tag tự động, định nghĩa cách viết Base Prompt, Character Prompts gốc và ngôn ngữ tự nhiên tiếng Anh. Có thể dùng đoạn điều kiện theo công tắc “Tạo ngôn ngữ tự nhiên” của phương án.';
   }
-  return '输出前思考清单,作为 system 压在任务消息之后(解析时自动剥掉思考块)。槽位块是「Base 块 + 每角色一块」,与书写规范配套使用。';
+  return 'Danh sách suy nghĩ trước khi xuất, đặt sau tin nhắn nhiệm vụ dưới dạng system (khối suy nghĩ tự bóc khi phân tích). Khối vị trí gồm “khối Base + mỗi nhân vật một khối”, dùng cặp với quy cách viết.';
 });
 
 /** 弹窗顶部的影响面说明:改共享提示词前得知道会波及谁。 */
 const promptImpact = computed(() => {
   const e = editingPrompt.value;
   if (!e) return '';
-  if (e.readonly) return '内置提示词只读,随插件版本更新。想改就复制一份成为自己的。';
+  if (e.readonly) return 'Prompt có sẵn chỉ đọc, cập nhật theo phiên bản plugin. Muốn sửa thì sao chép thành bản của bạn.';
   if (e.isNew) {
     const targetPlan = settings.nai.plans.find(p => p.id === e.planId);
     return targetPlan
-      ? `保存后方案${planNames([targetPlan])}改用这套。`
-      : '保存后可在出图方案里选用。';
+      ? `Lưu xong, phương án ${planNames([targetPlan])} sẽ chuyển sang dùng bộ này.`
+      : 'Lưu xong có thể chọn trong phương án tạo ảnh.';
   }
   const users = plansUsingPromptSet(e.id);
-  return users.length ? `改动会影响:${planNames(users)}` : '暂无方案使用这套。';
+  return users.length ? `Thay đổi sẽ ảnh hưởng: ${planNames(users)}` : 'Chưa phương án nào dùng bộ này.';
 });
 
 function askRemovePromptSet(set: NaiPromptSet) {
-  pendingDelete.value = { type: 'prompt', id: set.id, name: set.name || '未命名提示词' };
+  pendingDelete.value = { type: 'prompt', id: set.id, name: set.name || 'Prompt chưa đặt tên' };
 }
 
 function removePromptSet(id: string) {
@@ -483,9 +483,9 @@ function removePromptSet(id: string) {
 }
 
 function promptRemoveTitle(set: NaiPromptSet): string {
-  if (isBuiltinNaiPromptSet(set.id)) return '内置提示词不能删除';
+  if (isBuiltinNaiPromptSet(set.id)) return 'Không xoá được prompt có sẵn';
   const users = plansUsingPromptSet(set.id);
-  return users.length ? `正被${planNames(users)}使用,先给它们换一套再删` : '删除这套提示词';
+  return users.length ? `Đang được ${planNames(users)} dùng, hãy đổi bộ khác cho chúng rồi mới xoá` : 'Xoá bộ prompt này';
 }
 
 /** BbiSelect 的 modelValue 是 string,而 model 是字面量联合;写入前对一遍 NAI_MODELS。 */
@@ -500,7 +500,7 @@ const planModel = computed<string>({
     target.model = hit.value;
     if (entering45 && target.naturalLanguage) {
       target.naturalLanguage = false;
-      toastr.info('已切换到 NAI 4.5，并关闭「生成自然语言」以避免提示词过长被截断；需要时可在下方重新开启。', '已关闭自然语言');
+      toastr.info('Đã chuyển sang NAI 4.5 và tắt “Tạo ngôn ngữ tự nhiên” để tránh prompt quá dài bị cắt; cần thì bật lại bên dưới.', 'Đã tắt ngôn ngữ tự nhiên');
     }
   },
 });
@@ -619,7 +619,7 @@ const configuredCards = computed(() =>
     return {
       key,
       name: set.cardName || key.replace(/^(char|group):/, ''),
-      kind: key.startsWith('group:') ? '群聊' : '角色卡',
+      kind: key.startsWith('group:') ? 'Chat nhóm' : 'Thẻ nhân vật',
       avatarSrc: avatarFile ? cardAvatarUrl(avatarFile) : '',
       total: set.refs.length + (avatarOn ? 1 : 0),
       enabledCount: set.enabled ? set.refs.filter(r => r.enabled).length + (avatarOn ? 1 : 0) : 0,
@@ -650,11 +650,11 @@ async function confirmClearCard() {
       try {
         await deletePreciseRefData(refItem);
       } catch (error) {
-        console.warn(`[柏宝绘] 清理精准参考「${refItem.name}」数据文件失败:`, error);
+        console.warn(`[Bách Bảo Hội] Dọn file dữ liệu Tham chiếu chính xác “${refItem.name}” thất bại:`, error);
       }
     }
     delete settings.nai.cardPreciseRefs[target.key];
-    toastr.success(`已清理「${target.name}」的精准参考配置`, '柏宝绘');
+    toastr.success(`Đã dọn cấu hình Tham chiếu chính xác của “${target.name}”`, 'Bách Bảo Hội');
   } finally {
     clearingCard.value = false;
   }
@@ -682,7 +682,7 @@ function openEndpoint(ep: NaiEndpoint) {
 function addEndpoint() {
   epKeyShown.value = false;
   epEditingId.value = '';
-  epDraft.value = newNaiEndpoint(`接入点 ${settings.nai.endpoints.length + 1}`);
+  epDraft.value = newNaiEndpoint(`Điểm kết nối ${settings.nai.endpoints.length + 1}`);
 }
 
 function closeEndpoint() {
@@ -708,16 +708,16 @@ function confirmEndpoint() {
 const epRemoveBlock = computed(() => {
   const draft = epDraft.value;
   if (!draft || !epEditingId.value) return '';
-  if (isOfficialNaiEndpoint(draft.id)) return '官方接入点不可删除';
+  if (isOfficialNaiEndpoint(draft.id)) return 'Điểm kết nối chính thức không xoá được';
   const users = plansUsingEndpoint(draft.id);
-  return users.length ? `正被${planNames(users)}使用,先给它们换一个再删` : '';
+  return users.length ? `Đang được ${planNames(users)} dùng, hãy đổi kênh khác cho chúng rồi mới xoá` : '';
 });
 
 function askRemoveEndpoint() {
   const draft = epDraft.value;
   if (!draft || epRemoveBlock.value) return;
   if (!epEditingId.value) return closeEndpoint();
-  pendingDelete.value = { type: 'endpoint', id: draft.id, name: draft.name || '未命名接入点' };
+  pendingDelete.value = { type: 'endpoint', id: draft.id, name: draft.name || 'Điểm kết nối chưa đặt tên' };
 }
 
 function removeEndpoint(id: string) {
@@ -736,12 +736,12 @@ async function onTestEndpoint() {
   const draft = epDraft.value;
   if (!draft || testingEndpoint.value) return;
   testingEndpoint.value = true;
-  const name = draft.name || '接入点';
+  const name = draft.name || 'Điểm kết nối';
   try {
     const result = await testNaiConnection(draft);
-    toastr.success(result.message, `NAI 连接 · ${name}`);
+    toastr.success(result.message, `Kết nối NAI · ${name}`);
   } catch (error) {
-    toastr.error(errorMessage(error), `NAI 连接失败 · ${name}`);
+    toastr.error(errorMessage(error), `Kết nối NAI thất bại · ${name}`);
   } finally {
     testingEndpoint.value = false;
   }
@@ -795,11 +795,11 @@ function runArtistImport() {
     // 正/负面词存在画师串上,换引用即整套切换,不再复制进方案。
     active.value.artistId = result.activeArtistId;
   }
-  const parts = [`新增 ${result.imported} 个`];
-  if (result.overwritten) parts.push(`覆盖更新 ${result.overwritten} 个`);
-  if (result.duplicates) parts.push(`相同跳过 ${result.duplicates}`);
-  if (switched) parts.push(`方案「${active.value.name}」已改用智绘姬当前使用的预设`);
-  toastr.success(parts.join(', '), '从智绘姬导入');
+  const parts = [`Thêm ${result.imported} mục`];
+  if (result.overwritten) parts.push(`Ghi đè cập nhật ${result.overwritten} mục`);
+  if (result.duplicates) parts.push(`Bỏ qua vì giống ${result.duplicates}`);
+  if (switched) parts.push(`Phương án “${active.value.name}” đã chuyển sang preset mà Trí Hội Cơ đang dùng`);
+  toastr.success(parts.join(', '), 'Nhập từ Trí Hội Cơ (智绘姬)');
   artistImportResult.value = null;
 }
 
@@ -864,7 +864,7 @@ async function onVibeFileChange(event: Event) {
     const dataUrl = await new Promise<string>((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => resolve(String(reader.result));
-      reader.onerror = () => reject(new Error('读取图片失败'));
+      reader.onerror = () => reject(new Error('Đọc ảnh thất bại'));
       reader.readAsDataURL(file);
     });
     const imageBase64 = dataUrl.split(',')[1] ?? '';
@@ -888,9 +888,9 @@ async function onVibeFileChange(event: Event) {
         0.6,
       ),
     );
-    toastr.success(`已按 ${modelLabel(model)} 编码,加入 Vibe 库并在当前方案启用`, 'Vibe');
+    toastr.success(`Đã mã hoá theo ${modelLabel(model)}, thêm vào kho Vibe và bật trong phương án hiện tại`, 'Vibe');
   } catch (error) {
-    toastr.error(errorMessage(error), 'Vibe 编码失败');
+    toastr.error(errorMessage(error), 'Mã hoá Vibe thất bại');
   } finally {
     vibeEncoding.value = false;
   }
@@ -903,7 +903,7 @@ async function reencodeVibe(vibe: NaiVibe) {
   try {
     const model = active.value.model;
     const data = await loadVibeData(vibe);
-    if (!data.image) throw new Error('该 Vibe 没有参考原图');
+    if (!data.image) throw new Error('Vibe này không có ảnh tham chiếu gốc');
     const encoding = await encodeVibeGated(data.image);
     data.encodings[vibeModelKey(model)] = { encoding, infoExtracted: 1 };
     const paths = await saveVibeFiles(data, vibe, vibe.id);
@@ -911,9 +911,9 @@ async function reencodeVibe(vibe: NaiVibe) {
     vibe.thumbnailPath = paths.thumbnailPath;
     vibe.modelKeys = Object.keys(data.encodings);
     vibe.fingerprint = vibeFingerprint(data.encodings);
-    toastr.success(`「${vibe.name}」已补 ${modelLabel(model)} 编码`, 'Vibe');
+    toastr.success(`“${vibe.name}” đã bổ sung mã hoá ${modelLabel(model)}`, 'Vibe');
   } catch (error) {
-    toastr.error(errorMessage(error), 'Vibe 编码失败');
+    toastr.error(errorMessage(error), 'Mã hoá Vibe thất bại');
   } finally {
     vibeEncoding.value = false;
   }
@@ -945,9 +945,9 @@ const groupNames = computed(() => {
 
 /** 单条 vibe 的「所属分组」下拉项:未分组 + 已有组 + 新建(组名装箱,避免与哨兵撞名)。 */
 const groupOptions = computed(() => [
-  { value: UNGROUPED, label: '未分组' },
+  { value: UNGROUPED, label: 'Chưa nhóm' },
   ...groupNames.value.map(name => ({ value: `${GROUP_PREFIX}${name}`, label: name })),
-  { value: NEW_GROUP, label: '＋ 新建分组…' },
+  { value: NEW_GROUP, label: '＋ Tạo nhóm mới…' },
 ]);
 
 /** 选「新建分组」时就地问一个名字;取消或空名则维持原值(下拉是受控的,得回写)。 */
@@ -960,7 +960,7 @@ function onGroupPick(vibe: NaiVibe, value: string) {
     vibe.group = value.slice(GROUP_PREFIX.length);
     return;
   }
-  const name = window.prompt('新分组名称')?.trim();
+  const name = window.prompt('Tên nhóm mới')?.trim();
   if (name) vibe.group = name;
 }
 
@@ -1004,7 +1004,7 @@ function groupEnabledCount(group: VibeGroup): number {
 /** 重命名整组:对成员 group 字段批量赋值,不存在悬空引用。 */
 function renameGroup(group: VibeGroup) {
   if (!group.name) return;
-  const name = window.prompt('重命名分组', group.name)?.trim();
+  const name = window.prompt('Đổi tên nhóm', group.name)?.trim();
   if (!name || name === group.name) return;
   for (const vibe of settings.nai.vibes) {
     if (vibe.group.trim() === group.name) vibe.group = name;
@@ -1045,7 +1045,7 @@ function applyPrefixGroups() {
     vibe.name = item.name;
   }
   const groups = new Set(items.map(p => p.group)).size;
-  toastr.success(`已把 ${items.length} 个 Vibe 整理进 ${groups} 个分组`, 'Vibe');
+  toastr.success(`Đã xếp ${items.length} Vibe vào ${groups} nhóm`, 'Vibe');
 }
 
 /* ============ 从智绘姬迁移 vibe ============ */
@@ -1073,20 +1073,20 @@ async function runMigrate() {
   try {
     const result = await importVibesFromChatu8(settings.nai.vibes, {
       onProgress: (current, total) => {
-        migrateMsg.value = `正在迁移 ${current}/${total}…`;
+        migrateMsg.value = `Đang chuyển ${current}/${total}…`;
       },
     });
     // 迁移进来的不加进任何方案:一次几十张,全叠上去画面就糊了
     settings.nai.vibes.push(...result.vibes);
-    const parts = [`新增 ${result.imported} 个`];
-    if (result.duplicates) parts.push(`重复跳过 ${result.duplicates}`);
-    if (result.failed) parts.push(`失败 ${result.failed}`);
-    migrateMsg.value = `迁移完成：${parts.join(' / ')}。`;
-    if (result.imported) migrateMsg.value += '新迁移的 Vibe 没有加进任何方案，请按需勾选。';
-    if (result.failed) migrateMsg.value += '失败项可能不在本机浏览器，或保存文件时出错。';
-    toastr.success(migrateMsg.value, '从智绘姬迁移');
+    const parts = [`Thêm ${result.imported} mục`];
+    if (result.duplicates) parts.push(`Bỏ qua vì trùng ${result.duplicates}`);
+    if (result.failed) parts.push(`Thất bại ${result.failed}`);
+    migrateMsg.value = `Chuyển xong: ${parts.join(' / ')}.`;
+    if (result.imported) migrateMsg.value += 'Các Vibe mới chuyển chưa được thêm vào phương án nào, hãy tự tích chọn khi cần.';
+    if (result.failed) migrateMsg.value += 'Mục thất bại có thể không nằm trong trình duyệt máy này, hoặc lỗi khi lưu file.';
+    toastr.success(migrateMsg.value, 'Chuyển từ Trí Hội Cơ');
   } catch (error) {
-    migrateMsg.value = `迁移失败：${errorMessage(error)}`;
+    migrateMsg.value = `Chuyển thất bại: ${errorMessage(error)}`;
   } finally {
     migrating.value = false;
   }
@@ -1105,9 +1105,9 @@ async function onVibeImportChange(event: Event) {
     addVibeToLibrary(
       vibeMetaFromData(id, parsed.name, paths.dataPath, paths.thumbnailPath, data, parsed.strength),
     );
-    toastr.success(`已导入「${parsed.name}」并在当前方案启用`, 'Vibe');
+    toastr.success(`Đã nhập “${parsed.name}” và bật trong phương án hiện tại`, 'Vibe');
   } catch (error) {
-    toastr.error(errorMessage(error), 'Vibe 导入失败');
+    toastr.error(errorMessage(error), 'Nhập Vibe thất bại');
   }
 }
 
@@ -1122,7 +1122,7 @@ async function exportVibe(vibe: NaiVibe) {
     a.click();
     URL.revokeObjectURL(url);
   } catch (error) {
-    toastr.error(errorMessage(error), 'Vibe 导出失败');
+    toastr.error(errorMessage(error), 'Xuất Vibe thất bại');
   }
 }
 
@@ -1158,16 +1158,16 @@ async function removeVibe(vibe: NaiVibe) {
   for (const p of settings.nai.plans) {
     if (p.vibeIds.includes(vibe.id)) p.vibeIds = p.vibeIds.filter(id => id !== vibe.id);
   }
-  if (deleteError) toastr.warning(`索引已删除，但文件清理失败：${errorMessage(deleteError)}`, 'Vibe');
+  if (deleteError) toastr.warning(`Đã xoá chỉ mục nhưng dọn file thất bại: ${errorMessage(deleteError)}`, 'Vibe');
 }
 </script>
 
 <template>
   <div class="panel">
     <div class="bbi-sections">
-      <Collapsible title="出图方案">
+      <Collapsible title="Phương án tạo ảnh">
         <!-- 一套方案 = 接入点 + 模型 + 画风 + 采样;点行整套切换,点 ✎ 才弹出它的全部设置 -->
-        <div class="grp" role="radiogroup" aria-label="出图方案">
+        <div class="grp" role="radiogroup" aria-label="Phương án tạo ảnh">
           <div
             v-for="p in settings.nai.plans"
             :key="p.id"
@@ -1179,25 +1179,25 @@ async function removeVibe(vibe: NaiVibe) {
               type="button"
               role="radio"
               :aria-checked="p.id === active.id"
-              :title="p.id === active.id ? '当前出图用的方案' : '改用这套方案出图'"
+              :title="p.id === active.id ? 'Phương án đang dùng' : 'Chuyển sang phương án này'"
               @click="switchTo(p)"
             >
               <span class="plan-radio" aria-hidden="true"></span>
-              <span class="item-name">{{ p.name || '未命名方案' }}</span>
+              <span class="item-name">{{ p.name || 'Phương án chưa đặt tên' }}</span>
             </button>
             <span class="item-ops">
-              <button class="icon-btn" type="button" title="编辑这套方案" aria-label="编辑这套方案" @click="openPlan(p)">
+              <button class="icon-btn" type="button" title="Sửa phương án này" aria-label="Sửa phương án này" @click="openPlan(p)">
                 <Icon name="edit" :size="14" />
               </button>
-              <button class="icon-btn" type="button" title="复制这套方案" aria-label="复制这套方案" @click="duplicatePlan(p)">
+              <button class="icon-btn" type="button" title="Sao chép phương án này" aria-label="Sao chép phương án này" @click="duplicatePlan(p)">
                 <Icon name="copy" :size="14" />
               </button>
               <button
                 class="icon-btn is-danger"
                 type="button"
                 :disabled="!canRemove"
-                :title="canRemove ? '删除这套方案' : '至少要保留一套方案'"
-                aria-label="删除这套方案"
+                :title="canRemove ? 'Xoá phương án này' : 'Phải giữ ít nhất một phương án'"
+                aria-label="Xoá phương án này"
                 @click="askRemovePlan(p)"
               >
                 <Icon name="trash" :size="14" />
@@ -1208,39 +1208,39 @@ async function removeVibe(vibe: NaiVibe) {
         <div class="list-foot">
           <button class="bbi-btn bbi-btn-sm" type="button" @click="addPlan">
             <Icon name="plus" :size="12" />
-            新建方案
+            Tạo phương án
           </button>
           <span class="list-foot-spacer"></span>
           <button
             class="quiet-btn"
             type="button"
             :disabled="testing"
-            title="测试当前方案所用的接入点"
+            title="Kiểm tra điểm kết nối của phương án hiện tại"
             @click="onTestConnection"
           >
             <Icon name="plug" :size="13" />
-            {{ testing ? '连接中…' : '测试连接' }}
+            {{ testing ? 'Đang kết nối…' : 'Kiểm tra kết nối' }}
           </button>
-          <span v-if="inUse" class="in-use"><Icon name="check" :size="13" /> 正在用 NovelAI 出图</span>
+          <span v-if="inUse" class="in-use"><Icon name="check" :size="13" /> Đang tạo ảnh bằng NovelAI</span>
           <button
             v-else
             class="bbi-btn bbi-btn-sm bbi-btn-primary"
             type="button"
-            title="tag 书写规范会切到 NAI"
+            title="Quy cách viết tag sẽ chuyển sang NAI"
             @click="settings.defaultBackend = 'nai'"
           >
-            用 NovelAI 出图
+            Tạo ảnh bằng NovelAI
           </button>
         </div>
       </Collapsible>
 
-      <Collapsible title="提示词库" :open="false">
+      <Collapsible title="Thư viện prompt" :open="false">
         <div class="grp">
           <div v-for="set in promptLibrary" :key="set.id" class="grp-item">
             <button class="item-main" type="button" @click="openPromptSet(set)">
               <span class="item-body">
                 <span class="item-title">
-                  <span class="item-name">{{ set.name || '未命名提示词' }}</span>
+                  <span class="item-name">{{ set.name || 'Prompt chưa đặt tên' }}</span>
                 </span>
                 <span class="item-meta">{{ promptSetMeta(set) }}</span>
               </span>
@@ -1249,8 +1249,8 @@ async function removeVibe(vibe: NaiVibe) {
               <button
                 class="icon-btn"
                 type="button"
-                :title="isBuiltinNaiPromptSet(set.id) ? '查看这套提示词' : '编辑这套提示词'"
-                :aria-label="isBuiltinNaiPromptSet(set.id) ? '查看这套提示词' : '编辑这套提示词'"
+                :title="isBuiltinNaiPromptSet(set.id) ? 'Xem bộ prompt này' : 'Sửa bộ prompt này'"
+                :aria-label="isBuiltinNaiPromptSet(set.id) ? 'Xem bộ prompt này' : 'Sửa bộ prompt này'"
                 @click="openPromptSet(set)"
               >
                 <Icon :name="isBuiltinNaiPromptSet(set.id) ? 'eye' : 'edit'" :size="14" />
@@ -1258,8 +1258,8 @@ async function removeVibe(vibe: NaiVibe) {
               <button
                 class="icon-btn"
                 type="button"
-                title="复制为一套新的自定义提示词"
-                aria-label="复制这套提示词"
+                title="Sao chép thành một bộ prompt tự chỉnh mới"
+                aria-label="Sao chép bộ prompt này"
                 @click="startNewPromptSet(set)"
               >
                 <Icon name="copy" :size="14" />
@@ -1269,7 +1269,7 @@ async function removeVibe(vibe: NaiVibe) {
                 type="button"
                 :disabled="isBuiltinNaiPromptSet(set.id) || plansUsingPromptSet(set.id).length > 0"
                 :title="promptRemoveTitle(set)"
-                aria-label="删除这套提示词"
+                aria-label="Xoá bộ prompt này"
                 @click="askRemovePromptSet(set)"
               >
                 <Icon name="trash" :size="14" />
@@ -1280,20 +1280,20 @@ async function removeVibe(vibe: NaiVibe) {
         <div class="list-foot">
           <button class="bbi-btn bbi-btn-sm" type="button" @click="startNewPromptSet()">
             <Icon name="plus" :size="12" />
-            新建提示词
+            Tạo prompt
           </button>
         </div>
         <p class="grp-foot">
-          每套提示词含「书写规范」与「思维链」两份,配套使用。内置的只读、随插件更新;想改就复制一份。正被方案使用的不能删除。
+          Mỗi bộ prompt gồm “Quy cách viết” và “Chuỗi suy luận”, dùng cặp với nhau. Bộ có sẵn chỉ đọc, cập nhật theo plugin; muốn sửa thì sao chép. Bộ đang được phương án dùng thì không xoá được.
         </p>
       </Collapsible>
 
-      <Collapsible title="接入点" :open="false">
+      <Collapsible title="Điểm kết nối" :open="false">
         <!-- 只列名字,点行进弹窗编辑(与副 API 渠道同款) -->
         <div class="grp">
           <div v-for="ep in settings.nai.endpoints" :key="ep.id" class="grp-item ep-item">
-            <button class="item-main" type="button" title="编辑这个接入点" @click="openEndpoint(ep)">
-              <span class="item-name">{{ ep.name || '未命名接入点' }}</span>
+            <button class="item-main" type="button" title="Sửa điểm kết nối này" @click="openEndpoint(ep)">
+              <span class="item-name">{{ ep.name || 'Điểm kết nối chưa đặt tên' }}</span>
               <Icon name="chevron" class="ep-chevron" :size="14" />
             </button>
           </div>
@@ -1301,37 +1301,37 @@ async function removeVibe(vibe: NaiVibe) {
         <div class="list-foot">
           <button class="bbi-btn bbi-btn-sm" type="button" @click="addEndpoint">
             <Icon name="plus" :size="12" />
-            添加接入点
+            Thêm điểm kết nối
           </button>
         </div>
       </Collapsible>
 
-      <Collapsible title="画师串库" :open="false">
+      <Collapsible title="Kho chuỗi họa sĩ" :open="false">
         <NaiArtistLibrary />
       </Collapsible>
 
-      <Collapsible title="精准参考(Precise Reference)" :open="false">
+      <Collapsible title="Tham chiếu chính xác (Precise Reference)" :open="false">
         <p v-if="!activeRefCaps.supported" class="pr-banner">
-          当前方案「{{ active.name }}」所用模型不支持精准参考(Medium 档官方禁止)，出图时整批跳过。
+          Model của phương án hiện tại “{{ active.name }}” không hỗ trợ Tham chiếu chính xác (bản chính thức cấm ở mức Medium), khi tạo ảnh sẽ bỏ qua cả loạt.
         </p>
         <p v-else-if="!active.usePreciseRefs" class="pr-banner">
-          当前方案「{{ active.name }}」已关闭精准参考总开关，出图时不会附带参考图。
+          Model của phương án hiện tại “{{ active.name }}” đã tắt công tắc tổng Tham chiếu chính xác, khi tạo ảnh sẽ không kèm ảnh tham chiếu.
         </p>
         <p
           v-else-if="mergedActiveRefCount > 0 && active.vibeIds.length > 0 && !activeRefCaps.outfit"
           class="pr-banner"
         >
-          NAI 4.5 下精准参考与 Vibe 互斥，启用精准参考时出图将自动跳过 Vibe。
+          Ở NAI 4.5, Tham chiếu chính xác và Vibe loại trừ nhau; bật Tham chiếu chính xác thì khi tạo ảnh sẽ tự bỏ qua Vibe.
         </p>
 
         <!-- 1. 当前角色卡快速入口(沿用接入点 .grp-item / .item-main 点击行范式) -->
-        <div class="grp-cap pr-first-cap">当前角色卡</div>
+        <div class="grp-cap pr-first-cap">Thẻ nhân vật hiện tại</div>
         <div class="grp">
           <div class="grp-item pr-nav-item">
             <button
               class="item-main"
               type="button"
-              title="前往角色管理页配置当前角色卡的专属参考图"
+              title="Tới trang Quản lý nhân vật để cấu hình ảnh tham chiếu riêng của thẻ hiện tại"
               @click="goToCharactersPage"
             >
               <img
@@ -1347,25 +1347,25 @@ async function removeVibe(vibe: NaiVibe) {
               </span>
               <span class="pr-nav-body">
                 <span class="item-name">
-                  {{ activeCard.key ? activeCard.name : '未进入角色卡聊天' }}
+                  {{ activeCard.key ? activeCard.name : 'Chưa vào chat của thẻ nhân vật' }}
                 </span>
                 <span class="grp-sub pr-nav-sub">
                   <template v-if="activeCard.key">
-                    {{ activeCard.kind === 'group' ? '群聊' : '角色卡' }}
-                    · 本卡 {{ currentCardActiveRefCount }} 张
+                    {{ activeCard.kind === 'group' ? 'Chat nhóm' : 'Thẻ nhân vật' }}
+                    · thẻ này {{ currentCardActiveRefCount }} ảnh
                     <template v-if="!currentCardRefSet?.ignoreGlobal && globalActiveRefCount > 0">
-                      + 全局 {{ globalActiveRefCount }} 张
+                      + toàn cục {{ globalActiveRefCount }} ảnh
                     </template>
                     <template v-if="mergedActiveRefCount > 0">
-                      · 至多 +{{ mergedActiveRefCount * 5 }} Anlas/图
+                      · tối đa +{{ mergedActiveRefCount * 5 }} Anlas/ảnh
                     </template>
                   </template>
                   <template v-else>
-                    角色专属参考图在「角色管理」按卡独立保存
+                    Ảnh tham chiếu riêng của nhân vật được lưu theo từng thẻ ở “Quản lý nhân vật”
                   </template>
                 </span>
               </span>
-              <span class="pr-nav-action">去配置</span>
+              <span class="pr-nav-action">Đi cấu hình</span>
               <Icon name="chevron" class="ep-chevron" :size="14" />
             </button>
           </div>
@@ -1373,20 +1373,20 @@ async function removeVibe(vibe: NaiVibe) {
 
         <!-- 2. 全局精准参考画廊 -->
         <div class="grp-cap">
-          全局参考图
+          Ảnh tham chiếu toàn cục
           <span v-if="settings.nai.preciseRefs.length" class="pr-cap-count">
-            {{ globalActiveRefCount }}/{{ settings.nai.preciseRefs.length }} 启用
+            {{ globalActiveRefCount }}/{{ settings.nai.preciseRefs.length }} Bật
           </span>
         </div>
         <p class="bbi-field-hint pr-section-hint">
-          跨所有角色卡通用的参考图(如固定画风或玩家自设)；角色专属图请到「角色管理」按卡配置。
+          Ảnh tham chiếu dùng chung cho mọi thẻ (ví dụ phong cách cố định hoặc nhân vật người chơi); ảnh riêng của nhân vật cấu hình theo thẻ ở “Quản lý nhân vật”.
         </p>
         <NaiPreciseRefPanel scope="global" :items="settings.nai.preciseRefs" />
 
         <!-- 3. 已配置精准参考的角色卡清理列表 -->
         <template v-if="configuredCards.length">
           <div class="grp-cap">
-            已配置的角色卡
+            Thẻ nhân vật đã cấu hình
             <span class="pr-cap-count">{{ configuredCards.length }}</span>
           </div>
           <div class="grp">
@@ -1406,13 +1406,13 @@ async function removeVibe(vibe: NaiVibe) {
                 <span class="pr-nav-body">
                   <span class="pr-card-name">
                     {{ c.name }}
-                    <span v-if="c.isCurrent" class="pr-current-dot">当前</span>
+                    <span v-if="c.isCurrent" class="pr-current-dot">Hiện tại</span>
                   </span>
                   <span class="grp-sub pr-nav-sub">
-                    {{ c.kind }} · {{ c.enabledCount }}/{{ c.total }} 张启用
-                    <template v-if="c.useCardAvatar"> · 含封面</template>
-                    <template v-if="!c.setEnabled"> · 已暂停</template>
-                    <template v-if="c.ignoreGlobal"> · 不用全局</template>
+                    {{ c.kind }} · {{ c.enabledCount }}/{{ c.total }} ảnh đang bật
+                    <template v-if="c.useCardAvatar"> · gồm ảnh bìa</template>
+                    <template v-if="!c.setEnabled"> · đang tạm dừng</template>
+                    <template v-if="c.ignoreGlobal"> · không dùng toàn cục</template>
                   </span>
                 </span>
               </div>
@@ -1420,8 +1420,8 @@ async function removeVibe(vibe: NaiVibe) {
                 class="icon-btn icon-btn-danger"
                 type="button"
                 :disabled="clearingCard"
-                title="清理该角色卡的全部精准参考配置与已上传图片"
-                :aria-label="`清理 ${c.name} 的精准参考`"
+                title="Dọn toàn bộ cấu hình Tham chiếu chính xác và ảnh đã tải lên của thẻ này"
+                :aria-label="`Dọn Tham chiếu chính xác của ${c.name}`"
                 @click="askClearCard(c)"
               >
                 <Icon name="trash" :size="14" />
@@ -1431,13 +1431,12 @@ async function removeVibe(vibe: NaiVibe) {
         </template>
       </Collapsible>
 
-      <Collapsible title="Vibe 库(氛围转移)" :open="false">
+      <Collapsible title="Kho Vibe (chuyển không khí)" :open="false">
         <p v-if="vibesSupported" class="bbi-field-hint vibe-hint">
-          上传参考图,生成时叠加其风格/氛围;编码按当前方案「{{ active.name }}」的模型进行,会消耗一次接口调用。
-          这里的勾选作用于当前方案,别的方案在它的编辑窗里勾。
+          Tải ảnh tham chiếu lên, khi tạo ảnh sẽ chồng phong cách/không khí của nó; mã hoá theo model của phương án “{{ active.name }}”, tốn một lượt gọi API. Ô tích ở đây áp dụng cho phương án hiện tại, phương án khác tích trong cửa sổ sửa của nó.
         </p>
         <p v-else class="bbi-field-hint vibe-hint">
-          当前方案用的是 NAI 5,官方暂不支持 Vibe:勾选会保留,但出图时跳过;编码要先切到 4.5 方案。
+          Phương án hiện tại dùng NAI 5, bản chính thức chưa hỗ trợ Vibe: ô tích vẫn giữ nhưng khi tạo ảnh sẽ bỏ qua; muốn mã hoá phải chuyển sang phương án 4.5 trước.
         </p>
 
         <div class="vibe-actions">
@@ -1448,17 +1447,17 @@ async function removeVibe(vibe: NaiVibe) {
             @click="vibeFileInput?.click()"
           >
             <Icon name="plus" />
-            {{ vibeEncoding ? '编码中…' : '上传图片编码' }}
+            {{ vibeEncoding ? 'Đang mã hoá…' : 'Tải ảnh lên mã hoá' }}
           </button>
           <button class="bbi-btn" type="button" @click="vibeImportInput?.click()">
             <Icon name="download" />
-            导入 .naiv4vibe
+            Nhập .naiv4vibe
           </button>
           <input ref="vibeFileInput" type="file" accept="image/*" hidden @change="onVibeFileChange" />
           <input ref="vibeImportInput" type="file" accept=".naiv4vibe" hidden @change="onVibeImportChange" />
         </div>
 
-        <p v-if="!settings.nai.vibes.length" class="bbi-field-hint">还没有 vibe;上传一张参考图开始。</p>
+        <p v-if="!settings.nai.vibes.length" class="bbi-field-hint">Chưa có vibe; tải một ảnh tham chiếu lên để bắt đầu.</p>
 
         <template v-else>
           <div class="vibe-toolbar">
@@ -1466,26 +1465,26 @@ async function removeVibe(vibe: NaiVibe) {
               class="bbi-input vibe-search"
               type="search"
               v-model="vibeSearch"
-              placeholder="搜索名称或分组…"
+              placeholder="Tìm theo tên hoặc nhóm…"
               spellcheck="false"
-              aria-label="搜索 Vibe"
+              aria-label="Tìm Vibe"
             />
             <span class="vibe-count">
-              共 {{ settings.nai.vibes.length }} 个 · 当前方案叠加 {{ enabledCount }}
+              Tổng {{ settings.nai.vibes.length }} mục · phương án hiện tại đang chồng {{ enabledCount }}
             </span>
             <button
               v-if="prefixGroupPlans.length"
               class="bbi-btn bbi-btn-sm"
               type="button"
-              title="旧版迁移把组名拼进了名字,点此还原成真正的分组"
+              title="Bản cũ khi chuyển đã ghép tên nhóm vào tên, bấm để tách lại thành nhóm thật"
               @click="applyPrefixGroups"
             >
               <Icon name="checklist" :size="12" />
-              按名称整理分组({{ prefixGroupPlans.length }})
+              Sắp nhóm theo tên ({{ prefixGroupPlans.length }})
             </button>
           </div>
 
-          <p v-if="!matchedCount" class="bbi-field-hint">没有匹配「{{ vibeSearch }}」的 Vibe。</p>
+          <p v-if="!matchedCount" class="bbi-field-hint">Không có chuỗi họa sĩ khớp “{{ vibeSearch }}” của Vibe.</p>
 
           <div v-for="group in vibeGroups" :key="group.key" class="vibe-group">
             <div class="vibe-group-head">
@@ -1505,44 +1504,44 @@ async function removeVibe(vibe: NaiVibe) {
                 <span class="vibe-group-meta">
                   {{ groupEnabledCount(group) }}/{{ group.all.length }}
                   <template v-if="group.items.length !== group.all.length">
-                    · 显示 {{ group.items.length }}
+                    · hiển thị {{ group.items.length }}
                   </template>
                 </span>
                 <span v-if="groupActive(group)" class="bbi-prompt-state vibe-group-active">
-                  生效中
+                  Đang có hiệu lực
                 </span>
               </button>
               <span class="vibe-group-ops">
                 <button
                   class="bbi-btn bbi-btn-sm bbi-btn-primary"
                   type="button"
-                  title="当前方案只叠加这一组:关掉组外全部勾选,开启本组"
+                  title="Phương án hiện tại chỉ dùng nhóm này: bỏ tích mọi mục ngoài nhóm, bật nhóm này"
                   @click="soloGroup(group)"
                 >
-                  只开这组
+                  Chỉ bật nhóm này
                 </button>
                 <button
                   class="bbi-btn bbi-btn-sm"
                   type="button"
-                  title="开启本组,不影响其它组(用来叠加多组)"
+                  title="Bật nhóm này, không ảnh hưởng nhóm khác (để chồng nhiều nhóm)"
                   @click="setGroupEnabled(group, true)"
                 >
-                  全开
+                  Bật hết
                 </button>
                 <button
                   class="bbi-btn bbi-btn-sm"
                   type="button"
-                  title="关闭本组"
+                  title="Tắt nhóm này"
                   @click="setGroupEnabled(group, false)"
                 >
-                  全关
+                  Tắt hết
                 </button>
                 <button
                   v-if="group.name"
                   class="bbi-icon-mini"
                   type="button"
-                  title="重命名分组"
-                  aria-label="重命名分组"
+                  title="Đổi tên nhóm"
+                  aria-label="Đổi tên nhóm"
                   @click="renameGroup(group)"
                 >
                   <Icon name="edit" :size="12" />
@@ -1551,8 +1550,8 @@ async function removeVibe(vibe: NaiVibe) {
                   v-if="group.name"
                   class="bbi-icon-mini"
                   type="button"
-                  title="解散分组(只取消归类,不删除 Vibe)"
-                  aria-label="解散分组"
+                  title="Giải tán nhóm (chỉ bỏ phân loại, không xoá Vibe)"
+                  aria-label="Giải tán nhóm"
                   @click="dissolveGroup(group)"
                 >
                   <Icon name="close" :size="12" />
@@ -1574,18 +1573,18 @@ async function removeVibe(vibe: NaiVibe) {
                 <div class="vibe-main">
                   <div class="vibe-head">
                     <input class="bbi-input vibe-name" type="text" v-model="vibe.name" spellcheck="false" />
-                    <label class="vibe-enable" title="当前方案出图时叠加此 vibe">
+                    <label class="vibe-enable" title="Chồng vibe này khi phương án hiện tại tạo ảnh">
                       <input
                         type="checkbox"
                         class="bbi-checkbox"
                         :checked="activeVibeIds.has(vibe.id)"
                         @change="setPlanVibe(active, vibe.id, ($event.target as HTMLInputElement).checked)"
                       />
-                      叠加
+                      Chồng
                     </label>
                   </div>
                   <div class="vibe-strength">
-                    <span class="vibe-strength-label">强度</span>
+                    <span class="vibe-strength-label">Cường độ</span>
                     <input
                       class="bbi-range"
                       type="range"
@@ -1593,7 +1592,7 @@ async function removeVibe(vibe: NaiVibe) {
                       max="1"
                       step="0.01"
                       :value="vibe.strength"
-                      aria-label="强度"
+                      aria-label="Cường độ"
                       @input="setVibeStrength(vibe, ($event.target as HTMLInputElement).value)"
                     />
                     <input
@@ -1603,7 +1602,7 @@ async function removeVibe(vibe: NaiVibe) {
                       max="1"
                       step="any"
                       :value="vibe.strength"
-                      aria-label="强度数值"
+                      aria-label="Giá trị cường độ"
                       @change="commitVibeStrength(vibe, $event)"
                     />
                   </div>
@@ -1612,7 +1611,7 @@ async function removeVibe(vibe: NaiVibe) {
                       class="vibe-group-select"
                       :model-value="groupKey(vibe.group)"
                       :options="groupOptions"
-                      aria-label="所属分组"
+                      aria-label="Nhóm"
                       @update:model-value="onGroupPick(vibe, $event)"
                     />
                     <button
@@ -1620,32 +1619,32 @@ async function removeVibe(vibe: NaiVibe) {
                       class="bbi-btn bbi-btn-sm"
                       type="button"
                       :disabled="vibeEncoding"
-                      title="该 vibe 缺当前方案模型的编码,生成时会被跳过;点击补编码"
+                      title="Vibe này thiếu bản mã hoá cho model của phương án hiện tại, khi tạo sẽ bị bỏ qua; bấm để bổ sung"
                       @click="reencodeVibe(vibe)"
                     >
-                      <Icon name="refresh" :size="12" /> 补当前模型编码
+                      <Icon name="refresh" :size="12" /> Bổ sung mã hoá cho model hiện tại
                     </button>
                     <span
                       v-else-if="vibesSupported && !vibe.modelKeys.includes(currentVibeKey)"
                       class="vibe-missing"
                     >
-                      缺当前模型编码且无原图,无法使用
+                      Thiếu mã hoá cho model hiện tại và không có ảnh gốc, không dùng được
                     </span>
                     <button
                       class="bbi-btn bbi-btn-sm"
                       type="button"
-                      title="导出 .naiv4vibe"
+                      title="Xuất .naiv4vibe"
                       @click="exportVibe(vibe)"
                     >
-                      <Icon name="upload" :size="12" /> 导出
+                      <Icon name="upload" :size="12" /> Xuất
                     </button>
                     <button
                       class="bbi-btn bbi-btn-sm"
                       type="button"
-                      title="从库里删除(所有方案的勾选一并移除)"
+                      title="Xoá khỏi kho (ô tích ở mọi phương án cũng bị gỡ)"
                       @click="removeVibe(vibe)"
                     >
-                      <Icon name="trash" :size="12" /> 删除
+                      <Icon name="trash" :size="12" /> Xoá
                     </button>
                   </div>
                 </div>
@@ -1655,16 +1654,16 @@ async function removeVibe(vibe: NaiVibe) {
         </template>
       </Collapsible>
 
-      <Collapsible title="从智绘姬迁移" :open="false">
+      <Collapsible title="Chuyển từ Trí Hội Cơ (智绘姬)" :open="false">
         <p class="bbi-field-hint vibe-hint">
-          复制智绘姬(st-chatu8)的 vibe 到本库:只建副本、不改源数据,重复的自动跳过。
+          Sao chép vibe của Trí Hội Cơ (st-chatu8) vào kho này: chỉ tạo bản sao, không đổi dữ liệu nguồn, mục trùng tự bỏ qua.
         </p>
         <p class="bbi-field-hint">
-          <template v-if="!chatu8Detect.found">未检测到智绘姬（插件未安装或未启用）。</template>
-          <template v-else-if="!chatu8Detect.total">智绘姬里没有找到 vibe。</template>
+          <template v-if="!chatu8Detect.found">Không phát hiện Trí Hội Cơ (chưa cài hoặc chưa bật plugin).</template>
+          <template v-else-if="!chatu8Detect.total">Không tìm thấy vibe nào trong Trí Hội Cơ.</template>
           <template v-else>
-            检测到智绘姬有 {{ chatu8Detect.total }} 个 vibe（预设 {{ chatu8Detect.presets }} 个 / 组内
-            {{ chatu8Detect.groups }} 个）。
+            Phát hiện Trí Hội Cơ có {{ chatu8Detect.total }} vibe (preset {{ chatu8Detect.presets }} cái / trong nhóm
+            {{ chatu8Detect.groups }} cái).
           </template>
         </p>
         <div class="migrate-actions">
@@ -1675,7 +1674,7 @@ async function removeVibe(vibe: NaiVibe) {
             @click="migrateConfirmOpen = true"
           >
             <Icon name="download" />
-            {{ migrating ? '迁移中…' : '迁移智绘姬的 vibe' }}
+            {{ migrating ? 'Đang chuyển…' : 'Chuyển vibe của Trí Hội Cơ' }}
           </button>
         </div>
         <p v-if="migrateMsg" class="bbi-field-hint">{{ migrateMsg }}</p>
@@ -1684,12 +1683,12 @@ async function removeVibe(vibe: NaiVibe) {
 
         <!-- 提示词预设导入:与 vibe 同区同级;有没有新预设不在这里报,点开弹窗看预览 -->
         <p class="bbi-field-hint vibe-hint">
-          提示词预设同理:前置固定正向 → 画师串，后置固定正向 / 固定负向 → 画师串的正/负面词（选中后自动生效）。
+          Preset prompt cũng vậy: phần tích cực cố định đặt trước → chuỗi họa sĩ, phần tích cực / tiêu cực cố định đặt sau → từ tích cực / tiêu cực của chuỗi họa sĩ (chọn vào là tự có hiệu lực).
         </p>
         <p class="bbi-field-hint">
-          <template v-if="!chatu8ArtistDetect.found">未检测到智绘姬（插件未安装或未启用）。</template>
-          <template v-else-if="!chatu8ArtistDetect.total">智绘姬里没有找到提示词预设。</template>
-          <template v-else>检测到智绘姬有 {{ chatu8ArtistDetect.total }} 个提示词预设。</template>
+          <template v-if="!chatu8ArtistDetect.found">Không phát hiện Trí Hội Cơ (chưa cài hoặc chưa bật plugin).</template>
+          <template v-else-if="!chatu8ArtistDetect.total">Không tìm thấy preset prompt nào trong Trí Hội Cơ.</template>
+          <template v-else>Phát hiện Trí Hội Cơ có {{ chatu8ArtistDetect.total }} preset prompt.</template>
         </p>
         <div class="migrate-actions">
           <button
@@ -1699,7 +1698,7 @@ async function removeVibe(vibe: NaiVibe) {
             @click="openArtistImport"
           >
             <Icon name="download" />
-            导入智绘姬的提示词预设
+            Nhập preset prompt của Trí Hội Cơ
           </button>
         </div>
       </Collapsible>
@@ -1708,38 +1707,38 @@ async function removeVibe(vibe: NaiVibe) {
     <ConfirmDialog
       v-model:open="deleteOpen"
       :title="pendingDelete ? DELETE_TITLES[pendingDelete.type] : ''"
-      confirm-text="删除"
+      confirm-text="Xoá"
       confirm-icon="trash"
       tone="danger"
       top-layer
       @confirm="confirmDelete"
     >
-      确定删除「{{ pendingDelete?.name }}」？删除后无法恢复。
+      Chắc chắn xoá “{{ pendingDelete?.name }}”? Xoá rồi không khôi phục được.
     </ConfirmDialog>
 
     <!-- ===== 接入点编辑弹窗:改的是草稿,点「完成」才写回 ===== -->
     <ModalMask :open="!!epDraft" @close="closeEndpoint">
-      <div v-if="epDraft" class="bbi-modal ep-modal" role="dialog" aria-modal="true" aria-label="编辑接入点">
+      <div v-if="epDraft" class="bbi-modal ep-modal" role="dialog" aria-modal="true" aria-label="Sửa điểm kết nối">
         <header class="bbi-modal-head">
-          <span class="bbi-modal-title">{{ epEditingId ? '编辑接入点' : '添加接入点' }}</span>
-          <button class="bbi-icon-mini" type="button" title="关闭" aria-label="关闭" @click="closeEndpoint">
+          <span class="bbi-modal-title">{{ epEditingId ? 'Sửa điểm kết nối' : 'Thêm điểm kết nối' }}</span>
+          <button class="bbi-icon-mini" type="button" title="Đóng" aria-label="Đóng" @click="closeEndpoint">
             <Icon name="close" />
           </button>
         </header>
 
         <label class="bbi-modal-field">
-          <span class="bbi-modal-label">名称</span>
+          <span class="bbi-modal-label">Tên</span>
           <input
             v-model="epDraft.name"
             class="bbi-input"
             type="text"
-            placeholder="名称"
+            placeholder="Tên"
             spellcheck="false"
             :readonly="epDraftOfficial"
           />
         </label>
         <label class="bbi-modal-field">
-          <span class="bbi-modal-label">地址</span>
+          <span class="bbi-modal-label">Địa chỉ</span>
           <input
             v-model="epDraft.url"
             class="bbi-input"
@@ -1763,8 +1762,8 @@ async function removeVibe(vibe: NaiVibe) {
             <button
               class="bbi-icon-mini ep-key-eye"
               type="button"
-              :title="epKeyShown ? '隐藏 Key' : '显示 Key'"
-              :aria-label="epKeyShown ? '隐藏 Key' : '显示 Key'"
+              :title="epKeyShown ? 'Ẩn Key' : 'Hiện Key'"
+              :aria-label="epKeyShown ? 'Ẩn Key' : 'Hiện Key'"
               :aria-pressed="epKeyShown"
               @click.prevent="epKeyShown = !epKeyShown"
             >
@@ -1772,8 +1771,8 @@ async function removeVibe(vibe: NaiVibe) {
             </button>
           </span>
         </label>
-        <label class="ep-conc-row" title="并发高容易被限流(429),官方站建议 1">
-          <span class="bbi-modal-label">同时出图数</span>
+        <label class="ep-conc-row" title="Đồng thời nhiều dễ bị giới hạn (429), trạm chính thức nên để 1">
+          <span class="bbi-modal-label">Số ảnh tạo đồng thời</span>
           <input
             v-model.number="epDraft.concurrency"
             class="bbi-input ep-conc"
@@ -1789,26 +1788,26 @@ async function removeVibe(vibe: NaiVibe) {
             class="bbi-btn bbi-btn-danger"
             type="button"
             :disabled="!!epRemoveBlock"
-            :title="epRemoveBlock || '删除这个接入点'"
+            :title="epRemoveBlock || 'Xoá điểm kết nối này'"
             @click="askRemoveEndpoint"
           >
-            <Icon name="trash" :size="13" /> 删除
+            <Icon name="trash" :size="13" /> Xoá
           </button>
           <span class="bbi-modal-foot-spacer"></span>
           <button class="bbi-btn" type="button" :disabled="testingEndpoint" @click="onTestEndpoint">
-            <Icon :name="testingEndpoint ? 'refresh' : 'plug'" :size="13" /> {{ testingEndpoint ? '连接中…' : '测试' }}
+            <Icon :name="testingEndpoint ? 'refresh' : 'plug'" :size="13" /> {{ testingEndpoint ? 'Đang kết nối…' : 'Kiểm tra' }}
           </button>
-          <button class="bbi-btn bbi-btn-primary" type="button" @click="confirmEndpoint">完成</button>
+          <button class="bbi-btn bbi-btn-primary" type="button" @click="confirmEndpoint">Xong</button>
         </footer>
       </div>
     </ModalMask>
 
     <!-- ===== 方案编辑弹窗:按「来源 / 画风 / Vibe / 画面 / 采样」分组,改动即时生效 ===== -->
     <ModalMask :open="planOpen" @close="closePlan">
-      <div v-if="planOpen" class="bbi-modal plan-modal" role="dialog" aria-modal="true" aria-label="编辑出图方案">
+      <div v-if="planOpen" class="bbi-modal plan-modal" role="dialog" aria-modal="true" aria-label="Sửa phương án tạo ảnh">
         <header class="bbi-modal-head">
-          <span class="bbi-modal-title">编辑方案</span>
-          <button class="bbi-icon-mini" type="button" title="关闭" aria-label="关闭" @click="closePlan">
+          <span class="bbi-modal-title">Sửa phương án</span>
+          <button class="bbi-icon-mini" type="button" title="Đóng" aria-label="Đóng" @click="closePlan">
             <Icon name="close" />
           </button>
         </header>
@@ -1817,30 +1816,30 @@ async function removeVibe(vibe: NaiVibe) {
           v-model="plan.name"
           class="bbi-input plan-name-input"
           type="text"
-          placeholder="方案名称"
+          placeholder="Tên phương án"
           spellcheck="false"
-          aria-label="方案名称"
+          aria-label="Tên phương án"
         />
 
         <section class="grp-sec">
-          <div class="grp-cap">来源</div>
+          <div class="grp-cap">Nguồn</div>
           <div class="grp">
             <div class="grp-row">
-              <span class="grp-label">接入点</span>
+              <span class="grp-label">Điểm kết nối</span>
               <BbiSelect
                 class="grp-ctl-w"
                 v-model="planEndpointId"
                 :options="endpointOptions"
-                aria-label="方案使用的接入点"
+                aria-label="Điểm kết nối phương án dùng"
               />
             </div>
             <div class="grp-row">
-              <span class="grp-label">模型</span>
-              <BbiSelect class="grp-ctl-w" v-model="planModel" :options="NAI_MODELS" aria-label="NAI 模型" />
+              <span class="grp-label">Model</span>
+              <BbiSelect class="grp-ctl-w" v-model="planModel" :options="NAI_MODELS" aria-label="Model NAI" />
             </div>
             <div class="grp-row">
               <span class="grp-label">
-                提示词
+                Prompt
                 <small class="grp-sub">{{ planPromptSetHint }}</small>
               </span>
               <span class="grp-ctl">
@@ -1848,13 +1847,13 @@ async function removeVibe(vibe: NaiVibe) {
                   class="grp-ctl-w is-short"
                   v-model="planPromptSetId"
                   :options="promptOptions"
-                  aria-label="方案使用的提示词"
+                  aria-label="Prompt phương án dùng"
                 />
                 <button
                   class="icon-btn"
                   type="button"
-                  title="查看 / 编辑这套提示词"
-                  aria-label="查看或编辑方案使用的提示词"
+                  title="Xem / sửa bộ prompt này"
+                  aria-label="Xem hoặc sửa prompt phương án dùng"
                   @click="openPlanPromptSet"
                 >
                   <Icon name="text" :size="14" />
@@ -1862,20 +1861,20 @@ async function removeVibe(vibe: NaiVibe) {
               </span>
             </div>
           </div>
-          <p class="grp-foot">接入点的地址与 Key 在面板的「接入点」里管理;提示词规范与思维链在「提示词库」里管理。</p>
+          <p class="grp-foot">Địa chỉ và Key của điểm kết nối quản lý ở mục “Điểm kết nối” trong bảng; quy cách prompt và chuỗi suy luận quản lý ở “Thư viện prompt”.</p>
         </section>
 
         <section class="grp-sec">
-          <div class="grp-cap">画风</div>
+          <div class="grp-cap">Phong cách</div>
           <div class="grp">
             <div class="grp-row">
-              <span class="grp-label">画师串</span>
+              <span class="grp-label">Chuỗi họa sĩ</span>
               <span class="grp-ctl">
                 <button
                   class="art-trigger grp-ctl-w"
                   type="button"
                   aria-haspopup="dialog"
-                  :title="planArtist ? planArtist.prompt : '挑选画师串'"
+                  :title="planArtist ? planArtist.prompt : 'Chọn chuỗi họa sĩ'"
                   @click="artistPickerOpen = true"
                 >
                   <img
@@ -1886,20 +1885,20 @@ async function removeVibe(vibe: NaiVibe) {
                     decoding="async"
                   />
                   <span class="art-trigger-name" :class="{ 'is-none': !planArtist }">
-                    {{ planArtist ? planArtist.name || '未命名画师串' : '不使用' }}
+                    {{ planArtist ? planArtist.name || 'Chuỗi họa sĩ chưa đặt tên' : 'Không dùng' }}
                   </span>
-                  <span v-if="planArtistBuiltin" class="art-trigger-tag">内置</span>
+                  <span v-if="planArtistBuiltin" class="art-trigger-tag">Có sẵn</span>
                   <Icon name="chevron" class="ep-chevron" :size="14" />
                 </button>
               </span>
             </div>
             <div v-if="planArtist" class="grp-row is-stack">
               <span class="grp-note">
-                <template v-if="planArtistBuiltin">内置画师串随插件更新,不可直接改;到画师串库里复制一条再改。</template>
+                <template v-if="planArtistBuiltin">Chuỗi họa sĩ có sẵn cập nhật theo plugin, không sửa trực tiếp được; hãy sao chép một bản trong kho chuỗi họa sĩ rồi sửa.</template>
                 <template v-else-if="artistSharedWith.length">
-                  拼在提示词最前面。{{ planNames(artistSharedWith) }}也在用这条,改动会一起生效。
+                  Ghép lên đầu prompt. {{ planNames(artistSharedWith) }} cũng đang dùng mục này, sửa đổi sẽ có hiệu lực cả với chúng.
                 </template>
-                <template v-else>拼在提示词最前面。</template>
+                <template v-else>Ghép lên đầu prompt.</template>
               </span>
               <BbiTextarea
                 v-model="planArtist.prompt"
@@ -1913,9 +1912,9 @@ async function removeVibe(vibe: NaiVibe) {
             </div>
             <div class="grp-row is-stack">
               <span class="words-head">
-                <span class="grp-label">正面质量词</span>
+                <span class="grp-label">Từ chất lượng tích cực</span>
                 <span class="bbi-prompt-state" :class="{ 'is-custom': isCustomWords('quality') }">
-                  {{ isCustomWords('quality') ? '画师串' : '官方' }}
+                  {{ isCustomWords('quality') ? 'Chuỗi họa sĩ' : 'Chính thức' }}
                 </span>
                 <template v-if="planArtist && !planArtistBuiltin">
                   <span class="list-foot-spacer"></span>
@@ -1923,13 +1922,13 @@ async function removeVibe(vibe: NaiVibe) {
                     v-if="isCustomWords('quality')"
                     class="quiet-btn"
                     type="button"
-                    title="清空当前画师串的质量词,改回跟随模型官方词"
+                    title="Xoá từ chất lượng của chuỗi họa sĩ hiện tại, quay về theo từ chính thức của model"
                     @click="resetWords('quality')"
                   >
-                    <Icon name="refresh" :size="13" /> 恢复官方
+                    <Icon name="refresh" :size="13" /> Khôi phục chính thức
                   </button>
                   <button v-else class="quiet-btn" type="button" @click="fillOfficialWords('quality')">
-                    <Icon name="edit" :size="13" /> 在官方词上改
+                    <Icon name="edit" :size="13" /> Sửa trên từ chính thức
                   </button>
                 </template>
               </span>
@@ -1955,8 +1954,8 @@ async function removeVibe(vibe: NaiVibe) {
             </div>
             <div v-if="planFixed" class="grp-row is-stack">
               <span class="words-head">
-                <span class="grp-label">负面提示词</span>
-                <span class="bbi-prompt-state">官方固定</span>
+                <span class="grp-label">Prompt tiêu cực</span>
+                <span class="bbi-prompt-state">Cố định theo chính thức</span>
               </span>
               <BbiTextarea
                 :model-value="officialNegative"
@@ -1969,9 +1968,9 @@ async function removeVibe(vibe: NaiVibe) {
             </div>
             <div v-else class="grp-row is-stack">
               <span class="words-head">
-                <span class="grp-label">负面提示词</span>
+                <span class="grp-label">Prompt tiêu cực</span>
                 <span class="bbi-prompt-state" :class="{ 'is-custom': isCustomWords('negative') }">
-                  {{ isCustomWords('negative') ? '画师串' : '官方' }}
+                  {{ isCustomWords('negative') ? 'Chuỗi họa sĩ' : 'Chính thức' }}
                 </span>
                 <template v-if="planArtist && !planArtistBuiltin">
                   <span class="list-foot-spacer"></span>
@@ -1979,13 +1978,13 @@ async function removeVibe(vibe: NaiVibe) {
                     v-if="isCustomWords('negative')"
                     class="quiet-btn"
                     type="button"
-                    title="清空当前画师串的负面词,改回跟随模型官方词"
+                    title="Xoá từ tiêu cực của chuỗi họa sĩ hiện tại, quay về theo từ chính thức của model"
                     @click="resetWords('negative')"
                   >
-                    <Icon name="refresh" :size="13" /> 恢复官方
+                    <Icon name="refresh" :size="13" /> Khôi phục chính thức
                   </button>
                   <button v-else class="quiet-btn" type="button" @click="fillOfficialWords('negative')">
-                    <Icon name="edit" :size="13" /> 在官方词上改
+                    <Icon name="edit" :size="13" /> Sửa trên từ chính thức
                   </button>
                 </template>
               </span>
@@ -2011,37 +2010,37 @@ async function removeVibe(vibe: NaiVibe) {
             </div>
           </div>
           <p class="grp-foot">
-            顺序:画师串 → 画面 tag → 质量词。正/负面词随当前画师串切换,两栏分别留空时使用当前模型的官方词(灰字就是实际生效的内容)。
+            Thứ tự: chuỗi họa sĩ → tag khung hình → từ chất lượng. Từ tích cực/tiêu cực đổi theo chuỗi họa sĩ; ô nào trống thì dùng từ chính thức của model hiện tại (chữ mờ là nội dung thực sự có hiệu lực).
           </p>
           <p v-if="planArtist && !planArtistBuiltin" class="grp-foot">
-            这里改的是画师串本身;在「画师串库」里也能编辑,共用这条的其它方案会一起生效。
+            Ở đây là sửa chính chuỗi họa sĩ; cũng sửa được trong “Kho chuỗi họa sĩ”, các phương án khác dùng chung sẽ có hiệu lực cùng lúc.
           </p>
           <p v-if="planFixed" class="grp-foot">
-            Medium 档的负面词由官方固定,不能自定义,上面显示的就是实际发出去的内容;画师串里自填过的负面词仍保留着,换回其它模型照常生效。
+            Từ tiêu cực của bản Medium cố định theo chính thức, không tự chỉnh được, phần hiển thị phía trên là nội dung thực gửi đi; từ tiêu cực bạn tự điền trong chuỗi họa sĩ vẫn được giữ, đổi model khác là có hiệu lực lại.
           </p>
           <p v-if="planArtist && isNai5(plan.model)" class="grp-foot is-warn">
-            NAI 5 对画师串的响应与 4.5 差异很大,旧画师串直接套用效果可能跑偏,建议重新调试。
+            NAI 5 phản ứng với chuỗi họa sĩ rất khác 4.5, dùng nguyên chuỗi cũ dễ lệch phong cách, nên chỉnh thử lại.
           </p>
         </section>
 
         <section class="grp-sec">
-          <div class="grp-cap">精准参考(Precise Reference)</div>
+          <div class="grp-cap">Tham chiếu chính xác (Precise Reference)</div>
           <div class="grp">
             <label class="grp-row is-clickable">
               <span class="grp-label">
-                本方案启用精准参考
+                Bật Tham chiếu chính xác cho phương án này
                 <small class="grp-sub">
-                  关闭后本方案出图不附带角色卡/全局精准参考(适合做省 Anlas 的草稿方案)
+                  Tắt đi thì phương án này tạo ảnh không kèm Tham chiếu chính xác của thẻ/toàn cục (hợp làm phương án nháp tiết kiệm Anlas)
                 </small>
               </span>
               <input v-model="plan.usePreciseRefs" type="checkbox" class="bbi-checkbox" />
             </label>
           </div>
           <p v-if="!planRefCaps.supported" class="grp-foot is-warn">
-            {{ modelLabel(plan.model) }} 不支持精准参考(Medium 档官方禁止使用):出图时整批跳过,换回 NAI 5 Full / 5 Curated / 4.5 即生效。
+            {{ modelLabel(plan.model) }} không hỗ trợ Tham chiếu chính xác (bản chính thức cấm dùng ở mức Medium): khi tạo ảnh sẽ bỏ qua cả loạt, đổi lại NAI 5 Full / 5 Curated / 4.5 là có hiệu lực.
           </p>
           <p v-else class="grp-foot">
-            角色专属参考图按 ST 角色卡存放在「角色管理」页,全局参考在 NAI 面板「精准参考」中管理。官方每张生效参考图额外扣 5 Anlas(不计入 Opus 免费)。
+            Ảnh tham chiếu riêng của nhân vật lưu theo thẻ ST ở trang “Quản lý nhân vật”, tham chiếu toàn cục quản lý ở mục “Tham chiếu chính xác” trong bảng NAI. Chính thức trừ thêm 5 Anlas cho mỗi ảnh tham chiếu có hiệu lực (không tính vào phần miễn phí Opus).
           </p>
         </section>
 
@@ -2049,19 +2048,19 @@ async function removeVibe(vibe: NaiVibe) {
           <div class="grp-cap">
             Vibe
             <span class="grp-cap-tools">
-              <span class="cap-count">已选 {{ planVibeCount }} 张</span>
+              <span class="cap-count">Đã chọn {{ planVibeCount }} ảnh</span>
             </span>
           </div>
           <div class="grp">
             <label class="grp-row is-clickable">
               <span class="grp-label">
-                强度归一化
-                <small class="grp-sub">多张 vibe 强度总和超过 1 时按比例压回 1</small>
+                Chuẩn hoá cường độ
+                <small class="grp-sub">Khi tổng cường độ nhiều vibe vượt 1 thì co theo tỉ lệ về 1</small>
               </span>
               <input v-model="plan.normalizeRefStrength" type="checkbox" class="bbi-checkbox" />
             </label>
             <div v-if="!settings.nai.vibes.length" class="grp-row">
-              <span class="grp-note">Vibe 库是空的;在面板的「Vibe 库」里上传或导入。</span>
+              <span class="grp-note">Kho Vibe đang trống; hãy tải lên hoặc nhập ở mục “Kho Vibe” trong bảng.</span>
             </div>
             <template v-else>
               <div class="grp-row">
@@ -2069,9 +2068,9 @@ async function removeVibe(vibe: NaiVibe) {
                   v-model="planVibeSearch"
                   class="bbi-input pv-search"
                   type="search"
-                  placeholder="搜索名称或分组…"
+                  placeholder="Tìm theo tên hoặc nhóm…"
                   spellcheck="false"
-                  aria-label="搜索 Vibe"
+                  aria-label="Tìm Vibe"
                 />
               </div>
               <div class="pv-list">
@@ -2087,15 +2086,15 @@ async function removeVibe(vibe: NaiVibe) {
                   <span v-else class="pv-thumb pv-thumb--empty"><Icon name="generate" :size="14" /></span>
                   <span class="pv-name">
                     {{ v.name }}
-                    <small v-if="v.group" class="grp-sub">{{ v.group }} · 强度 {{ v.strength }}</small>
-                    <small v-else class="grp-sub">强度 {{ v.strength }}</small>
+                    <small v-if="v.group" class="grp-sub">{{ v.group }} · cường độ {{ v.strength }}</small>
+                    <small v-else class="grp-sub">Cường độ {{ v.strength }}</small>
                   </span>
                   <span
                     v-if="planVibesSupported && !v.modelKeys.includes(planVibeKey)"
                     class="vibe-missing"
-                    title="缺这个模型的编码,出图时会跳过;在 Vibe 库里补编码"
+                    title="Thiếu mã hoá cho model này, khi tạo ảnh sẽ bỏ qua; bổ sung mã hoá trong kho Vibe"
                   >
-                    缺编码
+                    Thiếu mã hoá
                   </span>
                   <input
                     type="checkbox"
@@ -2105,39 +2104,39 @@ async function removeVibe(vibe: NaiVibe) {
                   />
                 </label>
                 <div v-if="!planVibeList.length" class="grp-row">
-                  <span class="grp-note">没有匹配「{{ planVibeSearch }}」的 Vibe。</span>
+                  <span class="grp-note">Không có chuỗi họa sĩ khớp “{{ planVibeSearch }}” của Vibe.</span>
                 </div>
               </div>
             </template>
           </div>
           <p v-if="!planVibesSupported" class="grp-foot is-warn">
-            {{ modelLabel(plan.model) }} 官方暂不支持 Vibe:出图时整批跳过,勾选照样保留——切回 4.5,或官方日后开放,就会生效。
+            {{ modelLabel(plan.model) }} chính thức chưa hỗ trợ Vibe: khi tạo ảnh bỏ qua cả loạt, ô tích vẫn giữ — chuyển về 4.5, hoặc sau này chính thức mở, là có hiệu lực.
           </p>
-          <p v-else class="grp-foot">强度挂在 vibe 上、所有方案共用,在面板的「Vibe 库」里调。</p>
+          <p v-else class="grp-foot">Cường độ gắn theo vibe, mọi phương án dùng chung, chỉnh ở mục “Kho Vibe” trong bảng.</p>
         </section>
 
         <section class="grp-sec">
-          <div class="grp-cap">画面</div>
+          <div class="grp-cap">Khung hình</div>
           <div class="grp">
             <div class="grp-row">
               <span class="grp-label">
-                出场角色
+                Nhân vật xuất hiện
                 <small class="grp-sub">{{ planCastModeDesc }}</small>
               </span>
               <BbiSelect
                 class="grp-ctl-w"
                 v-model="planCastMode"
                 :options="castModeOptions"
-                aria-label="出场角色策略"
+                aria-label="Chiến lược nhân vật xuất hiện"
               />
             </div>
             <div class="grp-row">
-              <span class="grp-label">画幅方向</span>
+              <span class="grp-label">Hướng khung</span>
               <div
                 class="bbi-segmented seg-sm"
                 role="radiogroup"
-                aria-label="画幅方向"
-                title="正文里已记下的方向不会被改写,改回「自动」即恢复"
+                aria-label="Hướng khung"
+                title="Hướng đã ghi trong chính văn không bị viết đè, đổi lại “Tự động” là khôi phục"
               >
                 <button
                   v-for="opt in ORIENTATION_LOCKS"
@@ -2154,7 +2153,7 @@ async function removeVibe(vibe: NaiVibe) {
               </div>
             </div>
             <label class="grp-row">
-              <span class="grp-label">竖屏尺寸</span>
+              <span class="grp-label">Kích thước dọc</span>
               <input
                 class="bbi-input grp-short"
                 type="text"
@@ -2165,7 +2164,7 @@ async function removeVibe(vibe: NaiVibe) {
               />
             </label>
             <label class="grp-row">
-              <span class="grp-label">横屏尺寸</span>
+              <span class="grp-label">Kích thước ngang</span>
               <input
                 class="bbi-input grp-short"
                 type="text"
@@ -2177,56 +2176,56 @@ async function removeVibe(vibe: NaiVibe) {
             </label>
             <label class="grp-row is-clickable">
               <span class="grp-label">
-                生成自然语言
+                Tạo ngôn ngữ tự nhiên
                 <small class="grp-sub">
-                  开:AI 为画面与每个角色额外写一段英文描述;关:只写 tag。4.5 的提示词上限约 512 token,自然语言最占篇幅,画得怪可以关掉试试
+                  Bật: AI viết thêm một đoạn mô tả tiếng Anh cho khung hình và từng nhân vật; tắt: chỉ viết tag. Giới hạn prompt của 4.5 khoảng 512 token, ngôn ngữ tự nhiên chiếm nhiều chỗ nhất, ảnh vẽ kỳ lạ thì thử tắt
                 </small>
               </span>
               <input v-model="plan.naturalLanguage" type="checkbox" class="bbi-checkbox" />
             </label>
           </div>
-          <p class="grp-foot">「自动」由 AI 按画面定横竖;锁定后这套方案每张都按该方向出,AI 也按此构图。</p>
+          <p class="grp-foot">“Tự động” để AI định dọc/ngang theo khung hình; khoá lại thì mọi ảnh của phương án đều theo hướng đó, AI cũng bố cục theo.</p>
           <datalist id="nai-portrait-presets">
-            <option value="832×1216">竖版</option>
-            <option value="1024×1536">大竖版</option>
-            <option value="1024×1024">方图</option>
+            <option value="832×1216">Dọc</option>
+            <option value="1024×1536">Dọc lớn</option>
+            <option value="1024×1024">Vuông</option>
           </datalist>
           <datalist id="nai-landscape-presets">
-            <option value="1216×832">横版</option>
-            <option value="1536×1024">大横版</option>
-            <option value="1024×1024">方图</option>
+            <option value="1216×832">Ngang</option>
+            <option value="1536×1024">Ngang lớn</option>
+            <option value="1024×1024">Vuông</option>
           </datalist>
         </section>
 
         <section class="grp-sec">
-          <div class="grp-cap">采样</div>
+          <div class="grp-cap">Lấy mẫu</div>
           <div class="grp">
             <div class="grp-row">
-              <span class="grp-label">采样器</span>
-              <span v-if="planFixed" class="grp-note">官方固定 {{ planFixedSamplerLabel }}</span>
-              <BbiSelect v-else class="grp-ctl-w" v-model="plan.sampler" :options="samplerOptions" aria-label="采样器" />
+              <span class="grp-label">Bộ lấy mẫu</span>
+              <span v-if="planFixed" class="grp-note">Cố định theo chính thức {{ planFixedSamplerLabel }}</span>
+              <BbiSelect v-else class="grp-ctl-w" v-model="plan.sampler" :options="samplerOptions" aria-label="Bộ lấy mẫu" />
             </div>
             <div class="grp-row">
-              <span class="grp-label">噪声表</span>
+              <span class="grp-label">Bảng nhiễu</span>
               <BbiSelect
                 class="grp-ctl-w"
                 v-model="plan.noiseSchedule"
                 :options="NAI_NOISE_SCHEDULES"
-                aria-label="噪声表"
+                aria-label="Bảng nhiễu"
               />
             </div>
             <div v-if="planFixed" class="grp-row">
-              <span class="grp-label">步数</span>
-              <span class="grp-note">官方固定 {{ planFixed.steps }}</span>
+              <span class="grp-label">Số bước</span>
+              <span class="grp-note">Cố định theo chính thức {{ planFixed.steps }}</span>
             </div>
             <label v-else class="grp-row">
-              <span class="grp-label">步数</span>
+              <span class="grp-label">Số bước</span>
               <input class="bbi-input grp-short" type="number" v-model.number="plan.steps" min="1" max="50" />
             </label>
             <label class="grp-row">
               <span class="grp-label">
                 Scale
-                <small class="grp-sub">提示词相关性</small>
+                <small class="grp-sub">Độ bám prompt</small>
               </span>
               <input
                 class="bbi-input grp-short"
@@ -2240,7 +2239,7 @@ async function removeVibe(vibe: NaiVibe) {
             <label v-if="!planFixed" class="grp-row">
               <span class="grp-label">
                 Rescale
-                <small class="grp-sub">相关性调整</small>
+                <small class="grp-sub">Điều chỉnh độ bám (rescale)</small>
               </span>
               <input
                 class="bbi-input grp-short"
@@ -2253,29 +2252,29 @@ async function removeVibe(vibe: NaiVibe) {
             </label>
             <label class="grp-row">
               <span class="grp-label">
-                种子
-                <small class="grp-sub">0 = 每次随机</small>
+                Seed
+                <small class="grp-sub">0 = mỗi lần ngẫu nhiên</small>
               </span>
               <input class="bbi-input grp-short" type="number" v-model.number="plan.seed" min="0" />
             </label>
             <label class="grp-row is-clickable">
               <span class="grp-label">
                 Variety Boost
-                <small class="grp-sub">画面多样性,按尺寸自动计算</small>
+                <small class="grp-sub">Đa dạng khung hình, tự tính theo kích thước</small>
               </span>
               <input v-model="plan.varietyBoost" type="checkbox" class="bbi-checkbox" />
             </label>
           </div>
           <p v-if="planFixed" class="grp-foot">
-            Medium 档是官方的省点数版本:采样器、步数固定,不支持 Rescale。想自己调,换回 NAI 5 Full。
+            Mức Medium là bản tiết kiệm điểm chính thức: bộ lấy mẫu và số bước cố định, không hỗ trợ Rescale. Muốn tự chỉnh thì đổi lại NAI 5 Full.
           </p>
         </section>
 
         <footer class="bbi-modal-foot">
-          <span v-if="plan.id === active.id" class="plan-current"><Icon name="check" :size="13" /> 当前方案</span>
-          <button v-else class="bbi-btn" type="button" @click="switchTo(plan)">设为当前方案</button>
+          <span v-if="plan.id === active.id" class="plan-current"><Icon name="check" :size="13" /> Phương án hiện tại</span>
+          <button v-else class="bbi-btn" type="button" @click="switchTo(plan)">Đặt làm phương án hiện tại</button>
           <span class="bbi-modal-foot-spacer"></span>
-          <button class="bbi-btn bbi-btn-primary" type="button" @click="closePlan">完成</button>
+          <button class="bbi-btn bbi-btn-primary" type="button" @click="closePlan">Xong</button>
         </footer>
       </div>
     </ModalMask>
@@ -2291,24 +2290,24 @@ async function removeVibe(vibe: NaiVibe) {
         class="bbi-modal bbi-modal-wide"
         role="dialog"
         aria-modal="true"
-        aria-label="编辑 NAI 提示词"
+        aria-label="Sửa prompt NAI"
       >
         <header class="bbi-modal-head">
           <span class="bbi-modal-title">
-            {{ editingPrompt.readonly ? '查看' : editingPrompt.isNew ? '新建' : '编辑' }} NAI 提示词
+            {{ editingPrompt.readonly ? 'Xem' : editingPrompt.isNew ? 'Tạo' : 'Sửa' }} prompt NAI
           </span>
-          <button class="bbi-icon-mini" type="button" title="关闭" @click="closePromptSet">
+          <button class="bbi-icon-mini" type="button" title="Đóng" @click="closePromptSet">
             <Icon name="close" />
           </button>
         </header>
 
         <div class="ps-name-row">
-          <span class="bbi-modal-label">名称</span>
+          <span class="bbi-modal-label">Tên</span>
           <input
             v-model="promptDraft.name"
             class="bbi-input"
             type="text"
-            placeholder="提示词名称"
+            placeholder="Tên prompt"
             spellcheck="false"
             :readonly="editingPrompt.readonly"
           />
@@ -2316,7 +2315,7 @@ async function removeVibe(vibe: NaiVibe) {
 
         <p class="bbi-modal-label ps-impact">{{ promptImpact }}</p>
 
-        <div class="bbi-segmented ps-tabs" role="tablist" aria-label="提示词分页">
+        <div class="bbi-segmented ps-tabs" role="tablist" aria-label="Các tab prompt">
           <button
             v-for="tab in PROMPT_TABS"
             :key="tab.value"
@@ -2334,7 +2333,7 @@ async function removeVibe(vibe: NaiVibe) {
         <p class="bbi-modal-label">{{ promptTabHint }}</p>
 
         <div v-if="promptMacros.length" class="bbi-macro-bar">
-          <span class="bbi-macro-tip">点击插入宏:</span>
+          <span class="bbi-macro-tip">Bấm để chèn macro:</span>
           <button
             v-for="mac in promptMacros"
             :key="mac.token"
@@ -2362,83 +2361,78 @@ async function removeVibe(vibe: NaiVibe) {
             <button
               class="bbi-btn bbi-btn-danger"
               type="button"
-              title="只重置当前页签为对应内置原文,另一页不动"
+              title="Chỉ đặt lại tab hiện tại về bản gốc có sẵn, tab kia không đổi"
               @click="resetPromptTab"
             >
               <Icon name="refresh" /> {{ promptResetLabel }}
             </button>
             <span class="bbi-modal-foot-spacer"></span>
-            <button class="bbi-btn" type="button" @click="closePromptSet">取消</button>
-            <button class="bbi-btn bbi-btn-primary" type="button" @click="savePromptSet">完成</button>
+            <button class="bbi-btn" type="button" @click="closePromptSet">Huỷ</button>
+            <button class="bbi-btn bbi-btn-primary" type="button" @click="savePromptSet">Xong</button>
           </template>
           <template v-else>
             <button class="bbi-btn" type="button" @click="forkBuiltinInEditor">
-              <Icon name="copy" /> 复制为自定义
+              <Icon name="copy" /> Sao chép thành bản tự chỉnh
             </button>
             <span class="bbi-modal-foot-spacer"></span>
-            <button class="bbi-btn bbi-btn-primary" type="button" @click="closePromptSet">关闭</button>
+            <button class="bbi-btn bbi-btn-primary" type="button" @click="closePromptSet">Đóng</button>
           </template>
         </footer>
       </div>
     </ModalMask>
 
     <ModalMask :open="migrateConfirmOpen" @close="migrateConfirmOpen = false">
-      <div class="bbi-modal" role="dialog" aria-modal="true" aria-label="从智绘姬迁移">
+      <div class="bbi-modal" role="dialog" aria-modal="true" aria-label="Chuyển từ Trí Hội Cơ">
         <header class="bbi-modal-head">
-          <span class="bbi-modal-title">从智绘姬迁移 vibe</span>
-          <button class="bbi-icon-mini" type="button" title="关闭" @click="migrateConfirmOpen = false">
+          <span class="bbi-modal-title">Chuyển vibe từ Trí Hội Cơ</span>
+          <button class="bbi-icon-mini" type="button" title="Đóng" @click="migrateConfirmOpen = false">
             <Icon name="close" />
           </button>
         </header>
         <p class="bbi-modal-label">
-          将把智绘姬的 {{ chatu8Detect.total }} 个 vibe 复制到柏宝绘 Vibe
-          库，只是创建副本，不会改动智绘姬的数据。内容相同的会自动跳过，重复迁移不会产生重复条目。
-          迁移来的 vibe 不会自动叠加到任何方案，需要时在方案里勾选。
+          Sẽ sao chép {{ chatu8Detect.total }} vibe của Trí Hội Cơ vào kho Vibe của Bách Bảo Hội, chỉ tạo bản sao, không đổi dữ liệu của Trí Hội Cơ. Nội dung giống nhau tự bỏ qua, chuyển lặp lại không sinh mục trùng. Vibe chuyển sang không tự chồng vào phương án nào, cần thì tích chọn trong phương án.
         </p>
         <p class="bbi-modal-label">
-          注意：智绘姬未开「酒馆储存」时 vibe 存在浏览器本地存储里，只有本设备本浏览器读得到。
+          Lưu ý: khi Trí Hội Cơ không bật “lưu trên SillyTavern”, vibe nằm trong bộ nhớ trình duyệt, chỉ trình duyệt trên thiết bị này đọc được.
         </p>
         <footer class="bbi-modal-foot">
           <span class="bbi-modal-foot-spacer"></span>
-          <button class="bbi-btn" type="button" @click="migrateConfirmOpen = false">取消</button>
-          <button class="bbi-btn bbi-btn-primary" type="button" @click="runMigrate">开始迁移</button>
+          <button class="bbi-btn" type="button" @click="migrateConfirmOpen = false">Huỷ</button>
+          <button class="bbi-btn bbi-btn-primary" type="button" @click="runMigrate">Bắt đầu chuyển</button>
         </footer>
       </div>
     </ModalMask>
 
     <!-- ===== 从智绘姬导入提示词预设:预览 + 确认(打开时算一次结果,纯函数不落盘) ===== -->
     <ModalMask :open="artistImportOpen" @close="artistImportOpen = false">
-      <div class="bbi-modal" role="dialog" aria-modal="true" aria-label="从智绘姬导入提示词预设">
+      <div class="bbi-modal" role="dialog" aria-modal="true" aria-label="Nhập preset prompt từ Trí Hội Cơ">
         <header class="bbi-modal-head">
-          <span class="bbi-modal-title">从智绘姬导入提示词预设</span>
-          <button class="bbi-icon-mini" type="button" title="关闭" @click="artistImportOpen = false">
+          <span class="bbi-modal-title">Nhập preset prompt từ Trí Hội Cơ</span>
+          <button class="bbi-icon-mini" type="button" title="Đóng" @click="artistImportOpen = false">
             <Icon name="close" />
           </button>
         </header>
         <p class="bbi-modal-label">
-          把智绘姬的全部 {{ artistImportResult?.plans.length ?? 0 }} 个提示词预设复制到柏宝绘的画师串库，只建副本、不改动智绘姬的数据。
-          映射：前置固定正向 → 画师串，后置固定正向 / 固定负向 → 画师串的自带正 / 负面词（负向前面自动拼上当前模型的官方基线）。
-          选中导入的画师串后，它的正/负面词会一起生效；留空的字段使用当前模型官方词。
-          同名条目会覆盖更新（之前导入过的可直接重新导入修复），内容完全相同的自动跳过。
+          Sao chép toàn bộ {{ artistImportResult?.plans.length ?? 0 }} preset prompt của Trí Hội Cơ vào kho chuỗi họa sĩ của Bách Bảo Hội, chỉ tạo bản sao, không đổi dữ liệu của Trí Hội Cơ. Ánh xạ: tích cực cố định đặt trước → chuỗi họa sĩ; tích cực / tiêu cực cố định đặt sau → từ tích cực / tiêu cực kèm theo chuỗi (phần tiêu cực tự ghép sau nền chính thức của model hiện tại). Chọn chuỗi đã nhập thì từ tích cực/tiêu cực của nó có hiệu lực cùng; ô trống dùng từ chính thức. Mục trùng tên bị ghi đè cập nhật (bản nhập trước đó nhập lại là sửa được), nội dung giống hệt tự bỏ qua.
         </p>
         <ul class="art-import-list">
           <li v-for="(item, i) in artistImportResult?.plans ?? []" :key="i" class="art-import-item">
             <div class="art-import-head">
-              <span class="art-import-name" :title="item.source">{{ item.source || '(未命名)' }}</span>
+              <span class="art-import-name" :title="item.source">{{ item.source || '(chưa đặt tên)' }}</span>
               <span class="art-import-badge" :class="`is-${item.state}`">
-                {{ item.state === 'import' ? '将导入' : item.state === 'overwrite' ? '将覆盖' : '已存在' }}
+                {{ item.state === 'import' ? 'Sẽ nhập' : item.state === 'overwrite' ? 'Sẽ ghi đè' : 'Đã có' }}
               </span>
-              <span v-if="item.active" class="art-import-badge is-active">当前使用中</span>
+              <span v-if="item.active" class="art-import-badge is-active">Đang dùng</span>
             </div>
             <div class="art-import-fields">
               <code class="art-import-line" :title="item.prompt"
-                ><span class="art-import-key">画师串</span>{{ item.prompt || '(空)' }}</code
+                ><span class="art-import-key">Chuỗi họa sĩ</span>{{ item.prompt || '(trống)' }}</code
               >
               <code class="art-import-line" :title="item.quality"
-                ><span class="art-import-key">正向</span>{{ item.quality || '(空)' }}</code
+                ><span class="art-import-key">Tích cực</span>{{ item.quality || '(trống)' }}</code
               >
               <code class="art-import-line" :title="item.negative"
-                ><span class="art-import-key">负向</span>{{ item.negative || '(空)' }}</code
+                ><span class="art-import-key">Tiêu cực</span>{{ item.negative || '(trống)' }}</code
               >
             </div>
           </li>
@@ -2446,21 +2440,21 @@ async function removeVibe(vibe: NaiVibe) {
         <label v-if="chatu8ActiveRef" class="art-import-switch">
           <input type="checkbox" v-model="switchActiveArtist" />
           <span>
-            导入后让当前方案「{{ active.name || '未命名方案' }}」改用智绘姬当前使用的预设
+            Nhập xong cho phương án “{{ active.name || 'Phương án chưa đặt tên' }}” chuyển sang preset Trí Hội Cơ đang dùng
             <code>{{ chatu8ActiveRef.source }}</code>
-            （连同它的正 / 负面词）
+            (kèm từ tích cực / tiêu cực của nó)
           </span>
         </label>
         <footer class="bbi-modal-foot">
           <span class="bbi-modal-foot-spacer"></span>
-          <button class="bbi-btn" type="button" @click="artistImportOpen = false">取消</button>
+          <button class="bbi-btn" type="button" @click="artistImportOpen = false">Huỷ</button>
           <button
             class="bbi-btn bbi-btn-primary"
             type="button"
             :disabled="!artistImportResult || artistImportResult.imported + artistImportResult.overwritten === 0"
             @click="runArtistImport"
           >
-            {{ artistImportResult && artistImportResult.imported + artistImportResult.overwritten === 0 ? '全部相同' : '开始导入' }}
+            {{ artistImportResult && artistImportResult.imported + artistImportResult.overwritten === 0 ? 'Giống hệt hết' : 'Bắt đầu nhập' }}
           </button>
         </footer>
       </div>
@@ -2468,15 +2462,15 @@ async function removeVibe(vibe: NaiVibe) {
 
     <ConfirmDialog
       :open="!!pendingClearCard"
-      title="清理角色卡精准参考"
-      confirm-text="清理"
+      title="Dọn Tham chiếu chính xác của thẻ"
+      confirm-text="Dọn"
       confirm-icon="trash"
       tone="danger"
       @update:open="v => { if (!v) pendingClearCard = null; }"
       @confirm="confirmClearCard"
     >
       <template v-if="pendingClearCard">
-        确定删除「{{ pendingClearCard.name }}」的全部 {{ pendingClearCard.total }} 张精准参考图及配置吗?已上传的参考图文件也会一并清理。
+        Chắc chắn xoá của “{{ pendingClearCard.name }}” toàn bộ {{ pendingClearCard.total }} ảnh Tham chiếu chính xác và cấu hình? File ảnh đã tải lên cũng bị dọn.
       </template>
     </ConfirmDialog>
   </div>
@@ -2561,10 +2555,8 @@ async function removeVibe(vibe: NaiVibe) {
 }
 .grp-label {
   flex: 0 1 auto;
-  min-width: 0;
   font-size: 13px;
   color: var(--bbi-ink);
-  white-space: nowrap;
 }
 .grp-sub {
   display: block;
@@ -2639,9 +2631,7 @@ async function removeVibe(vibe: NaiVibe) {
 }
 .art-trigger-name {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: break-word;
 }
 .art-trigger-name.is-none {
   color: var(--bbi-ink-muted);
@@ -2731,17 +2721,13 @@ async function removeVibe(vibe: NaiVibe) {
 }
 .item-name {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   font-size: 13.5px;
   font-weight: 600;
   transition: color var(--bbi-dur) var(--bbi-ease);
 }
 .item-meta {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   font-size: 11.5px;
   color: var(--bbi-ink-muted);
 }
@@ -3489,6 +3475,23 @@ async function removeVibe(vibe: NaiVibe) {
   }
   .vibe-group-body {
     padding-left: 0;
+  }
+}
+
+/* Nhãn tiếng Việt dài hơn bản gốc: màn hẹp thì đẩy ô điều khiển xuống dòng thay vì bóp nhãn/ô chọn. */
+@media (max-width: 480px) {
+  .grp-row:has(> .grp-ctl),
+  .grp-row:has(> .bbi-segmented),
+  .grp-row:has(> .art-trigger) {
+    flex-wrap: wrap;
+  }
+  .grp-row > .grp-ctl,
+  .grp-row > .art-trigger {
+    min-width: min(220px, 100%);
+    margin-left: auto;
+  }
+  .grp-row > .bbi-segmented {
+    margin-left: auto;
   }
 }
 </style>

@@ -83,8 +83,8 @@ describe('截断', () => {
     expect(out.length).toBeLessThan(long.length);
     expect(out.startsWith(head)).toBe(true);
     expect(out.endsWith(tail)).toBe(true);
-    expect(out).toContain(`原长 ${long.length} 字符`);
-    expect(out).toContain('中间已截断 500 字符');
+    expect(out).toContain(`độ dài gốc ${long.length} ký tự`);
+    expect(out).toContain('đã cắt đoạn giữa 500 ký tự');
   });
 
   it('登记时对每条 message 都截断', () => {
@@ -99,7 +99,7 @@ describe('截断', () => {
       ],
     });
     const record = records.find(r => r.id === id) as LlmRecord;
-    expect(record.messages[0].content).toContain('已截断');
+    expect(record.messages[0].content).toContain('đã cắt đoạn giữa');
     expect(record.messages[1].content).toBe('短的');
   });
 
@@ -110,7 +110,7 @@ describe('截断', () => {
       { role: 'user', content: '任务' },
     ]);
     const record = records[0] as LlmRecord;
-    expect(record.messages[0].content).toContain('已截断');
+    expect(record.messages[0].content).toContain('đã cắt đoạn giữa');
     expect(record.messages[1].content).toBe('任务');
   });
 
@@ -122,7 +122,7 @@ describe('截断', () => {
       completionTokens: null,
       tokensEstimated: true,
     });
-    expect((records[0] as LlmRecord).response).toContain('已截断');
+    expect((records[0] as LlmRecord).response).toContain('đã cắt đoạn giữa');
   });
 });
 

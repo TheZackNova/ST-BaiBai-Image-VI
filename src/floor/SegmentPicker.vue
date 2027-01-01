@@ -53,7 +53,7 @@ const emit = defineEmits<{
 /** 显隐态,初值 false 才有入场动画(同 PromptEditor)。 */
 const open = ref(false);
 
-const unit = computed(() => (props.comic ? '页' : '张'));
+const unit = computed(() => (props.comic ? 'trang' : 'ảnh'));
 
 const selected = ref<Set<number>>(new Set());
 /** 画面要求,键为组首段落的行号(regroupNotes 在每次改选区时把它挪到新组首上)。 */
@@ -177,8 +177,8 @@ function submit(): void {
 }
 
 const primaryLabel = computed(() => {
-  if (groups.value.length) return `生成 ${groups.value.length} ${unit.value}`;
-  return props.replace ? '整楼重新生成' : 'AI 自选生成';
+  if (groups.value.length) return `Tạo ${groups.value.length} ${unit.value}`;
+  return props.replace ? 'Tạo lại cả tầng' : 'AI tự chọn và tạo';
 });
 
 function requestClose(): void {
@@ -277,7 +277,7 @@ onBeforeUnmount(() => {
         @pointerdown="onOverlayPointerDown"
         @click="onOverlayClick"
       >
-        <div class="bbi-window" :style="windowStyle" role="dialog" aria-modal="true" aria-label="选段生成">
+        <div class="bbi-window" :style="windowStyle" role="dialog" aria-modal="true" aria-label="Tạo theo đoạn chọn">
           <!-- 移动端抓手:可下滑关闭(桌面隐藏) -->
           <div
             class="bbi-picker-grabber"
@@ -290,8 +290,8 @@ onBeforeUnmount(() => {
           </div>
 
           <header class="bbi-picker-head">
-            <span class="bbi-picker-brand">选段生成</span>
-            <button class="bbi-picker-icon-btn" type="button" title="关闭" @click="requestClose">
+            <span class="bbi-picker-brand">Tạo theo đoạn chọn</span>
+            <button class="bbi-picker-icon-btn" type="button" title="Đóng" @click="requestClose">
               <Icon name="close" />
             </button>
           </header>
@@ -300,21 +300,21 @@ onBeforeUnmount(() => {
           <div class="bbi-picker-strip">
             <span class="bbi-picker-floor">#{{ floor }}</span>
             <span v-if="selectedCount">
-              已选 <b>{{ selectedCount }}</b> 段 · 将生成 <b>{{ groups.length }}</b> {{ unit }}
-              <template v-if="tagCount">· 保留原有 {{ tagCount }} 条 tag</template>
+              Đã chọn <b>{{ selectedCount }}</b> đoạn · sẽ tạo <b>{{ groups.length }}</b> {{ unit }}
+              <template v-if="tagCount">· giữ lại {{ tagCount }} tag sẵn có</template>
             </span>
-            <span v-else>未选段落 · AI 通读全楼自己挑画面</span>
+            <span v-else>Chưa chọn đoạn · AI đọc cả tầng và tự chọn khung hình</span>
           </div>
 
-          <main class="bbi-picker-body" aria-label="楼层全文">
+          <main class="bbi-picker-body" aria-label="Toàn văn của tầng">
             <p class="bbi-picker-hint">
-              点选要画的段落，相邻的合成一{{ unit }}、不相邻的各画一{{ unit }}，Shift + 点击可连选。
+              Bấm chọn đoạn cần vẽ; các đoạn liền nhau gộp thành một {{ unit }}, không liền nhau thì mỗi cụm một {{ unit }}, Shift + bấm để chọn liên tiếp.
             </p>
 
             <!-- 一张纸(同柏宝砚 .bby-sheet):正文在窗口底色上托一张浅色纸 -->
             <div v-if="rows.length" class="bbi-picker-sheet">
               <div v-if="leadingTags" class="bbi-picker-existing">
-                <Icon name="gallery" /> 已有 {{ leadingTags }} 条 tag
+                <Icon name="gallery" /> Đã có {{ leadingTags }} tag
               </div>
               <template v-for="row in rows" :key="row.line">
                 <div
@@ -336,26 +336,26 @@ onBeforeUnmount(() => {
                     class="bbi-picker-badge"
                     :class="{ 'is-active': groupOf(row.line) === activeGroup, 'has-note': !!noteOf(groupOf(row.line)).trim() }"
                     type="button"
-                    :title="`编辑第 ${groupOf(row.line) + 1} ${unit}的画面要求`"
+                    :title="`Sửa yêu cầu khung hình của ${unit} thứ ${groupOf(row.line) + 1}`"
                     @click.stop="activate(groupOf(row.line))"
                     @keydown.stop
                   >
-                    第 {{ groupOf(row.line) + 1 }} {{ unit }}
+                    Nhóm {{ groupOf(row.line) + 1 }} {{ unit }}
                   </button>
                 </div>
                 <div v-if="row.tagsAfter" class="bbi-picker-existing">
-                  <Icon name="gallery" /> 已有 {{ row.tagsAfter }} 条 tag
+                  <Icon name="gallery" /> Đã có {{ row.tagsAfter }} tag
                 </div>
               </template>
             </div>
-            <p v-else class="bbi-picker-hint">本楼正文清洗后没有可选的段落，只能交给 AI 整楼分析。</p>
+            <p v-else class="bbi-picker-hint">Sau khi làm sạch, tầng này không còn đoạn nào để chọn, chỉ có thể giao AI phân tích cả tầng.</p>
           </main>
 
           <!-- 画面要求面板:常驻在正文区下方(选中前后布局不跳),不随正文滚动 -->
           <div class="bbi-picker-panel">
             <div class="bbi-picker-panel-head">
-              <span v-if="groups.length">第 {{ activeGroup + 1 }} {{ unit }}的画面要求（可空）</span>
-              <span v-else>整楼的画面要求（可空）</span>
+              <span v-if="groups.length">Yêu cầu cho nhóm {{ activeGroup + 1 }} {{ unit }} (có thể trống)</span>
+              <span v-else>Yêu cầu khung hình cho cả tầng (có thể trống)</span>
               <div v-if="groups.length > 1" class="bbi-picker-tabs">
                 <button
                   v-for="(lines, index) in groups"
@@ -363,7 +363,7 @@ onBeforeUnmount(() => {
                   class="bbi-picker-tab"
                   :class="{ 'is-active': index === activeGroup, 'has-note': !!noteOf(index).trim() }"
                   type="button"
-                  :title="`第 ${index + 1} ${unit}`"
+                  :title="`${unit} thứ ${index + 1}`"
                   @click="activate(index)"
                 >
                   {{ index + 1 }}
@@ -377,8 +377,8 @@ onBeforeUnmount(() => {
               spellcheck
               :placeholder="
                 groups.length
-                  ? '如 侧脸特写、雨夜街头、只画两人的背影'
-                  : `不选段落也能提要求：如 画两人雨中对峙那一幕、多画女主的特写`
+                  ? 'Ví dụ: cận mặt nghiêng, phố đêm mưa, chỉ vẽ bóng lưng hai người'
+                  : `Không chọn đoạn vẫn nêu được yêu cầu: ví dụ vẽ cảnh hai người đối đầu trong mưa, thêm cận cảnh nữ chính`
               "
               @update:model-value="setPanelNote"
             />
@@ -387,9 +387,9 @@ onBeforeUnmount(() => {
           <footer class="bbi-picker-foot">
             <span class="bbi-picker-foot-spacer"></span>
             <button v-if="selectedCount" class="bbi-btn" type="button" @click="clearSelection">
-              清空选择
+              Bỏ chọn tất cả
             </button>
-            <button class="bbi-btn" type="button" @click="requestClose">取消</button>
+            <button class="bbi-btn" type="button" @click="requestClose">Huỷ</button>
             <button class="bbi-btn bbi-btn-primary" type="button" @click="submit">
               <Icon name="palette" /> {{ primaryLabel }}
             </button>

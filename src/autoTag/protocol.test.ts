@@ -42,7 +42,7 @@ describe('auto tag position protocol', () => {
         2,
         3,
       ),
-    ).toThrow('少于设置的最少图片数 2');
+    ).toThrow('ít hơn số ảnh tối thiểu đã đặt 2');
   });
 
   it('accepts an empty image list when the configured minimum is zero', () => {
@@ -155,13 +155,13 @@ describe('auto tag position protocol', () => {
   it('rejects positions missing from the target source', () => {
     expect(() =>
       parseImagePlan('{"images":[{"position":"P9","tag":"scene"}]}', segments, 2),
-    ).toThrow('不在目标正文');
+    ).toThrow('không nằm trong các vị trí');
   });
 
   it('rejects malformed position IDs', () => {
     expect(() =>
       parseImagePlan('{"images":[{"position":"第二段","tag":"scene"}]}', segments, 2),
-    ).toThrow('P编号');
+    ).toThrow('phải là số P');
   });
 
   it('rejects nested bbi tags in prompts', () => {
@@ -171,19 +171,19 @@ describe('auto tag position protocol', () => {
         segments,
         1,
       ),
-    ).toThrow('不得包含');
+    ).toThrow('không được chứa');
   });
 
   it('rejects sub-tag literals in the nl part', () => {
     expect(() =>
       parseImagePlan('{"images":[{"position":"P1","tag":"ok","nl":"bad</nl>"}]}', segments, 1),
-    ).toThrow('不得包含');
+    ).toThrow('không được chứa');
   });
 
   it('rejects a fake size sub-tag smuggled into the tag text', () => {
     expect(() =>
       parseImagePlan('{"images":[{"position":"P1","tag":"1girl<size>landscape</size>"}]}', segments, 1),
-    ).toThrow('不得包含');
+    ).toThrow('không được chứa');
   });
 
   it('keeps the optional dynamic negative part and accepts negative_prompt as an alias', () => {
@@ -199,7 +199,7 @@ describe('auto tag position protocol', () => {
         segments,
         1,
       ),
-    ).toThrow('不得包含');
+    ).toThrow('không được chứa');
   });
 
   it('inserts multiple tags after the same line in array order', () => {
@@ -361,13 +361,13 @@ describe('changes parsing', () => {
   });
 
   it('reports user-friendly errors for empty replies vs malformed/refusal replies', () => {
-    expect(() => parseImagePlan('', segments, 1)).toThrow('空回复');
-    expect(() => parseImagePlan('   \n  ', segments, 1)).toThrow('空回复');
-    expect(() => parseImagePlan('抱歉，我无法生成此类内容。', segments, 1)).toThrow('AI破甲失败或掉格式');
-    expect(() => parseImagePlan('{"other":1}', segments, 1)).toThrow('AI破甲失败或掉格式');
-    expect(() => parseComicPlan('   ', segments)).toThrow('空回复');
-    expect(() => parseComicPlan('直接续写了剧情段落', segments)).toThrow('AI破甲失败或掉格式');
-    expect(() => parseComicPlan('{"other":1}', segments)).toThrow('AI破甲失败或掉格式');
+    expect(() => parseImagePlan('', segments, 1)).toThrow('Phản hồi rỗng');
+    expect(() => parseImagePlan('   \n  ', segments, 1)).toThrow('Phản hồi rỗng');
+    expect(() => parseImagePlan('抱歉，我无法生成此类内容。', segments, 1)).toThrow('AI bị từ chối (phá giáp thất bại) hoặc sai định dạng');
+    expect(() => parseImagePlan('{"other":1}', segments, 1)).toThrow('AI bị từ chối (phá giáp thất bại) hoặc sai định dạng');
+    expect(() => parseComicPlan('   ', segments)).toThrow('Phản hồi rỗng');
+    expect(() => parseComicPlan('直接续写了剧情段落', segments)).toThrow('AI bị từ chối (phá giáp thất bại) hoặc sai định dạng');
+    expect(() => parseComicPlan('{"other":1}', segments)).toThrow('AI bị từ chối (phá giáp thất bại) hoặc sai định dạng');
   });
 
   it('no longer requires a character audit array', () => {
@@ -407,7 +407,7 @@ describe('comic plan parsing', () => {
   });
 
   it('rejects zero pages and any malformed page (whole plan retries)', () => {
-    expect(() => parseComicPlan('{"pages":[]}', segments)).toThrow(/一页/);
+    expect(() => parseComicPlan('{"pages":[]}', segments)).toThrow(/trang truyện tranh nào/);
     expect(() => parseComicPlan(JSON.stringify({ pages: [page('P1'), page('P2', { summary: '' })] }), segments)).toThrow(
       /summary/,
     );

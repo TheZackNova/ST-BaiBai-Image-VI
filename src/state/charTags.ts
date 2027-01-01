@@ -37,6 +37,18 @@ export const CHAR_TAG_FIELD_LABELS: Record<CharTagField, string> = {
   outfit: '固定着装',
 };
 
+/** Nhãn hiển thị trên giao diện. CHAR_TAG_FIELD_LABELS ở trên vẫn giữ tiếng Trung vì được đưa vào prompt gửi AI. */
+export const CHAR_TAG_FIELD_UI_LABELS: Record<CharTagField, string> = {
+  fandom: 'Tag danh tính đồng nhân',
+  sex: 'Giới tính',
+  hair: 'Tóc',
+  eyes: 'Mắt',
+  skin: 'Màu da',
+  body: 'Vóc dáng',
+  extra: 'Đặc điểm nhận dạng',
+  outfit: 'Trang phục cố định',
+};
+
 export type CharTagSource = 'book' | 'manual' | 'ai';
 export type CharTagHistoryField = CharTagField | 'new' | 'raw' | 'nl';
 
@@ -479,7 +491,7 @@ function detachFromExistingFloors(...rawNames: Array<string | undefined>): void 
   }
   if (changed) {
     void context.saveChat?.().catch(error => {
-      console.warn('[柏宝绘] 手动角色变更已生效,但清理旧楼层角色记录保存失败', error);
+      console.warn('[Bách Bảo Hội] Đã đổi nhân vật thủ công, nhưng lưu việc dọn ghi chép nhân vật ở tầng cũ thất bại', error);
     });
   }
 }
@@ -519,17 +531,17 @@ export function upsertCharTag(
           field,
           from: previous.fields[field],
           to: next.fields[field],
-          reason: '手动编辑',
+          reason: 'Sửa tay',
           floor: -1,
           at,
         });
       }
     }
     if (previous.raw !== next.raw && (previous.raw || next.raw)) {
-      pushHistory(next, { field: 'raw', from: previous.raw, to: next.raw, reason: '手动编辑', floor: -1, at });
+      pushHistory(next, { field: 'raw', from: previous.raw, to: next.raw, reason: 'Sửa tay', floor: -1, at });
     }
     if (previous.nl !== next.nl && (previous.nl || next.nl)) {
-      pushHistory(next, { field: 'nl', from: previous.nl, to: next.nl, reason: '手动编辑', floor: -1, at });
+      pushHistory(next, { field: 'nl', from: previous.nl, to: next.nl, reason: 'Sửa tay', floor: -1, at });
     }
   }
 
@@ -571,7 +583,7 @@ export function rollbackCharTag(name: string, record: CharTagChangeRecord): bool
     field: record.field,
     from: record.to,
     to: record.from,
-    reason: '手动回滚',
+    reason: 'Hoàn tác thủ công',
     floor: -1,
     at: Date.now(),
   });

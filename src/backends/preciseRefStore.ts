@@ -48,8 +48,8 @@ function openLocalDb(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains(LOCAL_STORE_NAME)) db.createObjectStore(LOCAL_STORE_NAME);
     };
     request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error ?? new Error('打开精准参考本地存储失败'));
-    request.onblocked = () => reject(new Error('精准参考本地存储被其他页面占用'));
+    request.onerror = () => reject(request.error ?? new Error('Không mở được bộ nhớ cục bộ của Tham chiếu chính xác'));
+    request.onblocked = () => reject(new Error('Bộ nhớ cục bộ của Tham chiếu chính xác đang bị trang khác dùng'));
   });
   return localDbPromise;
 }
@@ -59,7 +59,7 @@ async function writeLocalData(key: string, data: NaiPreciseRefData): Promise<str
   await new Promise<void>((resolve, reject) => {
     const request = db.transaction(LOCAL_STORE_NAME, 'readwrite').objectStore(LOCAL_STORE_NAME).put(data, key);
     request.onsuccess = () => resolve();
-    request.onerror = () => reject(request.error ?? new Error('写入精准参考本地存储失败'));
+    request.onerror = () => reject(request.error ?? new Error('Ghi bộ nhớ cục bộ của Tham chiếu chính xác thất bại'));
   });
   return `${LOCAL_PATH_PREFIX}${key}`;
 }
@@ -72,9 +72,9 @@ async function readLocalData(path: string): Promise<NaiPreciseRefData> {
     request.onsuccess = () => {
       const data = request.result as NaiPreciseRefData | undefined;
       if (data) resolve(data);
-      else reject(new Error('精准参考本地数据不存在'));
+      else reject(new Error('Không có dữ liệu cục bộ của Tham chiếu chính xác'));
     };
-    request.onerror = () => reject(request.error ?? new Error('读取精准参考本地存储失败'));
+    request.onerror = () => reject(request.error ?? new Error('Đọc bộ nhớ cục bộ của Tham chiếu chính xác thất bại'));
   });
 }
 
@@ -84,7 +84,7 @@ async function deleteLocalData(path: string): Promise<void> {
   await new Promise<void>((resolve, reject) => {
     const request = db.transaction(LOCAL_STORE_NAME, 'readwrite').objectStore(LOCAL_STORE_NAME).delete(key);
     request.onsuccess = () => resolve();
-    request.onerror = () => reject(request.error ?? new Error('删除精准参考本地数据失败'));
+    request.onerror = () => reject(request.error ?? new Error('Xoá dữ liệu cục bộ của Tham chiếu chính xác thất bại'));
   });
 }
 
@@ -198,7 +198,7 @@ export async function savePreciseRefFiles(
     return await saveServerPreciseRefFiles(data, current, localKey);
   } catch (error) {
     if (current) throw error;
-    console.warn('[柏宝绘] 精准参考写入 ST 文件存储失败，回退浏览器 IndexedDB:', error);
+    console.warn('[Bách Bảo Hội] Ghi Tham chiếu chính xác vào kho file ST thất bại, dùng IndexedDB của trình duyệt:', error);
     return { dataPath: await writeLocalData(localKey, data), thumbnailPath: '' };
   }
 }
@@ -226,25 +226,25 @@ async function saveServerPreciseRefFiles(
 export async function loadPreciseRefData(
   ref: Pick<NaiPreciseRef, 'dataPath' | 'name'>,
 ): Promise<NaiPreciseRefData> {
-  if (!ref.dataPath) throw new Error(`精准参考「${ref.name}」缺少数据文件`);
+  if (!ref.dataPath) throw new Error(`Tham chiếu chính xác “${ref.name}” thiếu file dữ liệu`);
   if (ref.dataPath.startsWith(LOCAL_PATH_PREFIX)) return readLocalData(ref.dataPath);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   try {
     if (ref.dataPath.startsWith(CARD_AVATAR_PATH_PREFIX)) {
       const avatar = ref.dataPath.slice(CARD_AVATAR_PATH_PREFIX.length);
-      if (!avatar) throw new Error(`角色卡封面「${ref.name}」缺少头像路径`);
+      if (!avatar) throw new Error(`Ảnh bìa thẻ nhân vật “${ref.name}” thiếu đường dẫn ảnh đại diện`);
       const response = await fetch(cardAvatarUrl(avatar), { signal: controller.signal });
-      if (!response.ok) throw new Error(`读取角色卡封面「${ref.name}」失败 (${response.status})`);
+      if (!response.ok) throw new Error(`Đọc ảnh bìa thẻ nhân vật “${ref.name}” thất bại (${response.status})`);
       const bytes = new Uint8Array(await response.arrayBuffer());
-      if (!bytes.length) throw new Error(`角色卡封面「${ref.name}」为空`);
+      if (!bytes.length) throw new Error(`Ảnh bìa thẻ nhân vật “${ref.name}” rỗng`);
       return { image: bytesToBase64(bytes), thumbnail: '' };
     }
     const response = await fetch(ref.dataPath, { signal: controller.signal });
-    if (!response.ok) throw new Error(`读取精准参考「${ref.name}」失败 (${response.status})`);
+    if (!response.ok) throw new Error(`Đọc Tham chiếu chính xác “${ref.name}” thất bại (${response.status})`);
     const data = (await response.json()) as Partial<NaiPreciseRefData>;
     if (!data || typeof data !== 'object' || typeof data.image !== 'string' || !data.image) {
-      throw new Error(`精准参考「${ref.name}」数据格式无效`);
+      throw new Error(`Tham chiếu chính xác “${ref.name}” có định dạng dữ liệu không hợp lệ`);
     }
     return {
       image: data.image,

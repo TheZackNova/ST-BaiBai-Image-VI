@@ -84,10 +84,10 @@ export function openSegmentPicker(floor: number): Promise<SegmentPickerChoice | 
       }
       asking = true;
       void confirmDialog({
-        title: '放弃选段',
-        text: '写好的画面要求还没有提交，关闭后会丢失。',
-        confirmText: '放弃',
-        cancelText: '继续编辑',
+        title: 'Bỏ chọn đoạn',
+        text: 'Yêu cầu khung hình đã viết chưa gửi, đóng sẽ mất.',
+        confirmText: 'Bỏ',
+        cancelText: 'Sửa tiếp',
         tone: 'danger',
       }).then(ok => {
         asking = false;

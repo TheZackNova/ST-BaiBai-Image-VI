@@ -187,7 +187,7 @@ export function readBookMemory(
         }
       }
       if (!snapshot) {
-        console.warn('[柏宝绘] 柏宝书在读取期间持续变化，本次不附带角色参考');
+        console.warn('[Bách Bảo Hội] Bách Bảo Thư liên tục thay đổi khi đang đọc, lần này không kèm tham chiếu nhân vật');
         return null;
       }
     }
@@ -197,7 +197,7 @@ export function readBookMemory(
     if (!text) return null;
     return { timing, text: buildMemoryText(text), roles };
   } catch (error) {
-    console.warn('[柏宝绘] 读取柏宝书角色状态失败，本次仅使用最近正文', error);
+    console.warn('[Bách Bảo Hội] Đọc trạng thái nhân vật của Bách Bảo Thư thất bại, lần này chỉ dùng chính văn gần đây', error);
     return null;
   }
 }

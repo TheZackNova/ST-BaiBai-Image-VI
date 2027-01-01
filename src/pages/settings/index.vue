@@ -33,9 +33,9 @@ import { checkForUpdate, performUpdate, updateState } from '@/update';
 import { computed, nextTick, onMounted, ref } from 'vue';
 
 const NAV_OPTIONS: { value: NavPosition; label: string }[] = [
-  { value: 'auto', label: '自动' },
-  { value: 'top', label: '顶部' },
-  { value: 'bottom', label: '底部' },
+  { value: 'auto', label: 'Tự động' },
+  { value: 'top', label: 'Trên' },
+  { value: 'bottom', label: 'Dưới' },
 ];
 
 // 出图后端可选项:与渠道页页签同口径,藏掉未开放的 webui
@@ -90,8 +90,8 @@ const tagGenSel = computed<string>({
   set: v => (settings.assignments.tagGen = v),
 });
 const TAG_GEN_OPTIONS = computed(() => [
-  { value: '', label: '跟随主 API' },
-  ...settings.channels.map(c => ({ value: c.id, label: c.name || '未命名渠道' })),
+  { value: '', label: 'Theo API chính' },
+  ...settings.channels.map(c => ({ value: c.id, label: c.name || 'Kênh chưa đặt tên' })),
 ]);
 const tagGenModeSel = computed<string>({
   get: () => settings.apiPresets.mainApi.mode,
@@ -103,16 +103,16 @@ const tagGenModeSel = computed<string>({
   },
 });
 const TAG_GEN_MODE_OPTIONS = [
-  { value: 'independent', label: '独立组装提示词' },
-  { value: 'current-preset', label: '使用 ST 当前预设' },
-  { value: 'named-preset', label: '使用指定预设' },
+  { value: 'independent', label: 'Tự ghép prompt' },
+  { value: 'current-preset', label: 'Dùng preset hiện tại của ST' },
+  { value: 'named-preset', label: 'Dùng preset chỉ định' },
 ];
 const stPresetNames = ref<string[]>([]);
 function refreshStPresetNames(): void {
   stPresetNames.value = listStPresetNames();
   const selection = resolveTagGenSelection();
   if (selection.removedPreset) {
-    toastr.warning(`指定预设「${selection.removedPreset}」已不存在，已切换为独立组装模式`, '柏宝绘');
+    toastr.warning(`Preset chỉ định “${selection.removedPreset}” không còn tồn tại, đã chuyển sang chế độ tự ghép prompt`, 'Bách Bảo Hội');
   }
 }
 const tagGenPresetSel = computed<string>({
@@ -121,7 +121,7 @@ const tagGenPresetSel = computed<string>({
 });
 function stPresetOptions(saved: string) {
   const options = [
-    { value: '', label: stPresetNames.value.length ? '请选择 ST 预设' : '未读取到 ST 预设' },
+    { value: '', label: stPresetNames.value.length ? 'Hãy chọn preset ST' : 'Không đọc được preset ST' },
     ...stPresetNames.value.map(name => ({ value: name, label: name })),
   ];
   // 列表暂时读不到时仍显示已保存值;确认被删除时 resolveTagGenSelection 已回退并清空它。
@@ -189,8 +189,8 @@ interface TagPromptMeta {
 const TAG_PROMPT_METAS: TagPromptMeta[] = [
   {
     key: 'jailbreak',
-    label: '破限词',
-    hint: '仅在独立组装模式下作为置顶 system 附加，降低拒答率；使用 ST 当前预设时由该预设自己的破限生效。留空则用内置默认（与柏宝书同款文本）。',
+    label: 'Lời phá giới hạn',
+    hint: 'Chỉ gắn làm system ở đầu khi dùng chế độ tự ghép prompt, để giảm tỉ lệ từ chối; khi dùng preset hiện tại của ST thì phần phá giới hạn của preset đó có hiệu lực. Để trống thì dùng bản mặc định có sẵn (cùng văn bản với Bách Bảo Thư).',
     builtin: DEFAULT_JAILBREAK_PROMPT,
     macros: [],
   },
@@ -321,7 +321,7 @@ function removeChannel(id: string) {
 
 const testing = ref<Record<string, string>>({});
 async function doTest(ch: ApiChannel) {
-  testing.value[ch.id] = '测试中…';
+  testing.value[ch.id] = 'Đang kiểm tra…';
   const r = await testChannel(ch);
   testing.value[ch.id] = r.message;
 }
@@ -336,7 +336,7 @@ async function pullModels(ch: ApiChannel) {
     const list = await fetchModels(ch);
     models.value[ch.id] = list;
     if (list.length && !ch.model) ch.model = list[0];
-    if (!list.length) testing.value[ch.id] = '未返回任何模型';
+    if (!list.length) testing.value[ch.id] = 'Không trả về model nào';
   } catch (e) {
     testing.value[ch.id] = e instanceof Error ? e.message : String(e);
   } finally {
@@ -522,9 +522,9 @@ async function confirmUpdate() {
   const toastr = (globalThis as Record<string, any>).toastr;
   try {
     await performUpdate();
-    toastr?.success?.('更新成功,正在刷新页面…', '柏宝绘');
+    toastr?.success?.('Cập nhật thành công, đang tải lại trang…', 'Bách Bảo Hội');
   } catch (error) {
-    toastr?.error?.(`更新失败:${error instanceof Error ? error.message : String(error)}`, '柏宝绘');
+    toastr?.error?.(`Cập nhật thất bại: ${error instanceof Error ? error.message : String(error)}`, 'Bách Bảo Hội');
   }
 }
 </script>
@@ -533,13 +533,13 @@ async function confirmUpdate() {
   <section class="bbi-page">
     <!-- 标题行右端显示版本号;有更新时旁边出现更新按钮。 -->
     <div class="bbi-page-head">
-      <h2 class="bbi-title bbi-title-sub">设置</h2>
+      <h2 class="bbi-title bbi-title-sub">Cài đặt</h2>
       <div class="bbi-ver-row">
         <button
           class="bbi-ver"
           type="button"
           :disabled="updateState.checking"
-          :title="updateState.checking ? '正在检查更新' : '点击检查更新'"
+          :title="updateState.checking ? 'Đang kiểm tra cập nhật' : 'Bấm để kiểm tra cập nhật'"
           @click="checkForUpdate(true)"
         >
           v{{ updateState.current || '—' }}
@@ -549,10 +549,10 @@ async function confirmUpdate() {
           class="bbi-btn bbi-btn-primary bbi-btn-sm"
           type="button"
           :disabled="updateState.updating"
-          :title="`更新到 v${updateState.latest}`"
+          :title="`Cập nhật lên v${updateState.latest}`"
           @click="openUpdateConfirm"
         >
-          {{ updateState.updating ? '更新中…' : '更新' }}
+          {{ updateState.updating ? 'Đang cập nhật…' : 'Cập nhật' }}
         </button>
       </div>
     </div>
@@ -561,14 +561,14 @@ async function confirmUpdate() {
     <!-- 总开关:整个插件的主控。全页唯一的大号滑动开关,与下方各项的小复选框拉开层级。 -->
     <div class="bbi-master" :class="{ 'is-off': !settings.enabled }">
       <span class="bbi-master-spine" aria-hidden="true"></span>
-      <span class="bbi-master-title">柏宝绘 · 文生图</span>
+      <span class="bbi-master-title">Bách Bảo Hội · tạo ảnh từ chữ</span>
       <button
         type="button"
         role="switch"
         class="bbi-toggle"
         :class="{ 'is-on': settings.enabled }"
         :aria-checked="settings.enabled"
-        :title="settings.enabled ? '点击停用' : '点击启用'"
+        :title="settings.enabled ? 'Bấm để tắt' : 'Bấm để bật'"
         @click="settings.enabled = !settings.enabled"
       >
         <span class="bbi-toggle-knob"></span>
@@ -577,83 +577,82 @@ async function confirmUpdate() {
 
     <div class="bbi-sections">
       <!-- 基本设置:主题 / 导航 / 入口 / 悬浮球等界面项,置于首位 -->
-      <Collapsible title="基本设置" :open="false">
+      <Collapsible title="Cài đặt cơ bản" :open="false">
         <div class="bbi-select-row">
-          <span class="bbi-field-label">主题</span>
-          <BbiSelect v-model="themeSel" :options="THEMES" aria-label="主题" />
+          <span class="bbi-field-label">Chủ đề</span>
+          <BbiSelect v-model="themeSel" :options="THEMES" aria-label="Chủ đề" />
         </div>
 
         <div class="bbi-select-row">
-          <span class="bbi-field-label">导航位置</span>
-          <BbiSelect v-model="navSel" :options="NAV_OPTIONS" aria-label="导航位置" />
+          <span class="bbi-field-label">Vị trí thanh điều hướng</span>
+          <BbiSelect v-model="navSel" :options="NAV_OPTIONS" aria-label="Vị trí thanh điều hướng" />
         </div>
 
         <div class="bbi-select-row">
-          <span class="bbi-field-label">出图后端</span>
-          <BbiSelect v-model="backendSel" :options="BACKEND_OPTIONS" aria-label="出图后端" />
+          <span class="bbi-field-label">Backend tạo ảnh</span>
+          <BbiSelect v-model="backendSel" :options="BACKEND_OPTIONS" aria-label="Backend tạo ảnh" />
         </div>
 
         <label class="bbi-switch-row">
-          <span class="bbi-field-label">新图保存为 JPG</span>
+          <span class="bbi-field-label">Lưu ảnh mới dạng JPG</span>
           <input v-model="settings.storage.saveAsJpeg" type="checkbox" class="bbi-checkbox" />
         </label>
         <p class="bbi-field-hint">
-          体积约为 PNG 的一到两成;代价是图片不再内嵌生成参数(提示词与种子仍留在聊天记录里)。
+          Dung lượng chỉ bằng khoảng một đến hai phần mười PNG; đổi lại ảnh không còn nhúng tham số tạo (prompt và seed vẫn nằm trong lịch sử chat).
         </p>
 
         <label class="bbi-switch-row">
-          <span class="bbi-field-label">楼层图片默认折叠</span>
+          <span class="bbi-field-label">Mặc định thu gọn ảnh ở tầng</span>
           <input v-model="settings.ui.autoCollapseImages" type="checkbox" class="bbi-checkbox" />
         </label>
         <p class="bbi-field-hint">
-          开启后图片默认收成一条细条,点击才展开,适合在外面玩时防窥。在卡片上手动展开/折叠过的以手动状态为准(刷新页面后重置)。
+          Bật lên thì ảnh mặc định thu thành một dải mỏng, bấm mới mở, hợp khi dùng ngoài đường sợ bị nhìn trộm. Thẻ bạn đã tự mở/thu thì giữ theo thao tác đó (tải lại trang sẽ đặt lại).
         </p>
 
         <div class="bbi-select-row">
-          <span class="bbi-field-label">楼层图片显示大小</span>
-          <BbiSelect v-model="imageDisplaySel" :options="IMAGE_DISPLAY_OPTIONS" aria-label="楼层图片显示大小" />
+          <span class="bbi-field-label">Cỡ hiển thị ảnh ở tầng</span>
+          <BbiSelect v-model="imageDisplaySel" :options="IMAGE_DISPLAY_OPTIONS" aria-label="Cỡ hiển thị ảnh ở tầng" />
         </div>
         <p class="bbi-field-hint">
-          只管图片在聊天里显示多大,主要针对电脑宽屏;不改出图分辨率与横竖,也不改图片文件本身。
-          手机等窄屏本来就由宽度限住,基本不受影响。「铺满楼层宽度」即旧版效果。
+          Chỉ đổi cỡ ảnh hiện trong chat, chủ yếu cho màn hình máy tính rộng; không đổi độ phân giải, hướng ảnh hay file ảnh. Màn hẹp như điện thoại vốn đã bị chiều rộng giới hạn nên hầu như không ảnh hưởng. “Rộng hết tầng” là như bản cũ.
         </p>
 
         <label class="bbi-switch-row">
-          <span class="bbi-field-label">楼层图片沉浸显示</span>
+          <span class="bbi-field-label">Hiển thị ảnh kiểu đắm chìm</span>
           <input v-model="settings.ui.immersiveImages" type="checkbox" class="bbi-checkbox" />
         </label>
         <p class="bbi-field-hint">
-          开启后图片上不显示菜单和翻页,点一下图片才出现,点别处收起;出现时再点图片看大图。
+          Bật lên thì trên ảnh không hiện menu và nút lật trang, bấm vào ảnh mới hiện, bấm chỗ khác thì ẩn; khi đang hiện, bấm ảnh lần nữa để xem lớn.
         </p>
 
         <label class="bbi-switch-row">
-          <span class="bbi-field-label">移动端点当前页导航关窗</span>
+          <span class="bbi-field-label">Di động: bấm lại trang đang mở để đóng</span>
           <input v-model="ui.navTapClose" type="checkbox" class="bbi-checkbox" />
         </label>
-        <p class="bbi-field-hint">移动端再点一下当前所在页的导航按钮即可关闭整个窗口,省得去够右上角的 ×。怕误触可关。</p>
+        <p class="bbi-field-hint">Trên di động, bấm lại nút điều hướng của trang đang mở là đóng cả cửa sổ, khỏi với lên dấu × góc phải. Sợ bấm nhầm thì tắt.</p>
 
         <label class="bbi-switch-row">
-          <span class="bbi-field-label">在 ST 顶栏显示按钮</span>
+          <span class="bbi-field-label">Hiện nút trên thanh đầu của ST</span>
           <input v-model="ui.showTopBar" type="checkbox" class="bbi-checkbox" />
         </label>
-        <p class="bbi-field-hint">在酒馆顶部导航栏加一个快速打开柏宝绘的按钮。左下角魔杖入口照旧保留。</p>
+        <p class="bbi-field-hint">Thêm nút mở nhanh Bách Bảo Hội lên thanh điều hướng trên cùng. Lối vào đũa phép góc dưới trái vẫn giữ.</p>
 
         <label class="bbi-switch-row">
-          <span class="bbi-field-label">显示屏幕悬浮球</span>
+          <span class="bbi-field-label">Hiện bóng nổi trên màn hình</span>
           <input v-model="ui.showOrb" type="checkbox" class="bbi-checkbox" />
         </label>
-        <p class="bbi-field-hint">在屏幕边缘挂一枚可拖动的悬浮球,点击即开柏宝绘。拖到中间可常驻悬浮,拖近左右边缘则吸附贴边。</p>
+        <p class="bbi-field-hint">Gắn một bóng nổi kéo được ở mép màn hình, bấm là mở Bách Bảo Hội. Kéo vào giữa thì nổi cố định, kéo gần mép trái/phải thì hút dính vào mép.</p>
 
         <!-- 悬浮球外观:配置项多,开启后才收进小分组 -->
-        <Collapsible v-if="ui.showOrb" title="悬浮球外观" :open="false">
+        <Collapsible v-if="ui.showOrb" title="Giao diện bóng nổi" :open="false">
           <div class="bbi-select-row">
-            <span class="bbi-field-label">形状</span>
-            <BbiSelect v-model="orbShapeSel" :options="ORB_SHAPES" aria-label="悬浮球形状" />
+            <span class="bbi-field-label">Hình dạng</span>
+            <BbiSelect v-model="orbShapeSel" :options="ORB_SHAPES" aria-label="Hình dạng bóng nổi" />
           </div>
 
           <div class="bbi-field">
             <div class="bbi-field-head">
-              <span class="bbi-field-label">大小</span>
+              <span class="bbi-field-label">Kích cỡ</span>
               <span class="bbi-field-value">{{ ui.orbSize }}px</span>
             </div>
             <input class="bbi-range" type="range" min="32" max="80" step="1" v-model.number="ui.orbSize" />
@@ -661,89 +660,89 @@ async function confirmUpdate() {
 
           <div class="bbi-field">
             <div class="bbi-field-head">
-              <span class="bbi-field-label">静止透明度</span>
+              <span class="bbi-field-label">Độ trong khi đứng yên</span>
               <span class="bbi-field-value">{{ ui.orbOpacity }}%</span>
             </div>
             <input class="bbi-range" type="range" min="20" max="100" step="1" v-model.number="ui.orbOpacity" />
-            <p class="bbi-field-hint">悬浮球静止时的不透明度;唤起 / 拖动时一律全显。</p>
+            <p class="bbi-field-hint">Độ mờ đục của bóng nổi khi đứng yên; khi chạm / kéo thì luôn hiện rõ.</p>
           </div>
 
           <div class="bbi-field">
             <div class="bbi-field-head">
-              <span class="bbi-field-label">自定义图标</span>
+              <span class="bbi-field-label">Biểu tượng tự chọn</span>
             </div>
-            <input class="bbi-input" type="text" v-model="ui.orbImage" placeholder="ST 服务器图片路径" spellcheck="false" />
-            <p class="bbi-field-hint">留空用默认画笔图标。</p>
+            <input class="bbi-input" type="text" v-model="ui.orbImage" placeholder="Đường dẫn ảnh trên máy chủ ST" spellcheck="false" />
+            <p class="bbi-field-hint">Để trống thì dùng biểu tượng cọ vẽ mặc định.</p>
           </div>
         </Collapsible>
       </Collapsible>
 
       <!-- 副 API:生成画图 tag 用的模型渠道(与柏宝书共享渠道列表) -->
-      <Collapsible title="副 API" :open="false">
+      <Collapsible title="API phụ" :open="false">
         <div class="bbi-tag-gen-mode">
           <div class="bbi-assign">
             <div class="bbi-assign-row">
-              <span class="bbi-field-label">生成 tag 使用</span>
-              <BbiSelect v-model="tagGenSel" :options="TAG_GEN_OPTIONS" aria-label="生成 tag 使用的 API 渠道" />
+              <span class="bbi-field-label">API dùng để tạo tag</span>
+              <BbiSelect v-model="tagGenSel" :options="TAG_GEN_OPTIONS" aria-label="Kênh API dùng để tạo tag" />
             </div>
           </div>
           <!-- 主 API 的提示词方式跟在指派下面;副 API 则在各自编辑窗口独立设置。 -->
           <template v-if="!settings.assignments.tagGen">
             <div class="bbi-assign">
               <div class="bbi-assign-row">
-                <span class="bbi-field-label">提示词方式</span>
-                <BbiSelect v-model="tagGenModeSel" :options="TAG_GEN_MODE_OPTIONS" aria-label="主 API 的 tag 提示词方式" />
+                <span class="bbi-field-label">Cách dựng prompt</span>
+                <BbiSelect v-model="tagGenModeSel" :options="TAG_GEN_MODE_OPTIONS" aria-label="Cách dựng prompt tag của API chính" />
               </div>
             </div>
             <div v-if="settings.apiPresets.mainApi.mode === 'named-preset'" class="bbi-assign">
               <div class="bbi-assign-row">
-                <span class="bbi-field-label">指定预设</span>
-                <BbiSelect v-model="tagGenPresetSel" :options="TAG_GEN_PRESET_OPTIONS" aria-label="主 API 生成 tag 使用的 ST 预设" />
+                <span class="bbi-field-label">Preset chỉ định</span>
+                <BbiSelect v-model="tagGenPresetSel" :options="TAG_GEN_PRESET_OPTIONS" aria-label="Preset ST mà API chính dùng để tạo tag" />
               </div>
             </div>
-            <p v-if="settings.apiPresets.mainApi.mode === 'current-preset'" class="bbi-field-hint">使用当前预设进行生成tag</p>
-            <p v-else-if="settings.apiPresets.mainApi.mode === 'named-preset'" class="bbi-field-hint">使用指定预设进行生成tag</p>
-            <p v-else class="bbi-field-hint">由插件独立组装提示词</p>
+            <p v-if="settings.apiPresets.mainApi.mode === 'current-preset'" class="bbi-field-hint">Dùng preset hiện tại để tạo tag</p>
+            <p v-else-if="settings.apiPresets.mainApi.mode === 'named-preset'" class="bbi-field-hint">Dùng preset chỉ định để tạo tag</p>
+            <p v-else class="bbi-field-hint">Plugin tự ghép prompt</p>
           </template>
-          <p v-else class="bbi-field-hint">提示词方式在所选渠道的编辑窗口中设置</p>
+          <p v-else class="bbi-field-hint">Cách dựng prompt được đặt trong cửa sổ sửa của kênh đã chọn</p>
         </div>
 
         <hr class="bbi-rule" />
 
         <!-- 渠道:顶部添加按钮 + 紧凑只读列表(点行进弹窗编辑),不再一长列表平铺 -->
         <div class="bbi-channel-bar">
-          <span class="bbi-field-label">渠道</span>
+          <span class="bbi-field-label">Kênh</span>
           <button class="bbi-btn bbi-btn-primary bbi-btn-sm" type="button" @click="addChannel()">
-            <Icon name="plus" /> 添加渠道
+            <Icon name="plus" /> Thêm kênh
           </button>
         </div>
 
         <ul v-if="settings.channels.length" class="bbi-channel-list">
           <li v-for="ch in settings.channels" :key="ch.id" class="bbi-channel-item">
             <button class="bbi-channel-open" type="button" @click="openChannel(ch.id)">
-              <span class="bbi-channel-item-name">{{ ch.name || '未命名渠道' }}</span>
-              <span class="bbi-channel-item-model">{{ ch.model || '未设模型' }}</span>
+              <span class="bbi-channel-item-name">{{ ch.name || 'Kênh chưa đặt tên' }}</span>
+              <span class="bbi-channel-item-model">{{ ch.model || 'Chưa đặt model' }}</span>
             </button>
           </li>
         </ul>
-        <p v-else class="bbi-field-hint">还没有渠道。点「添加渠道」配置生成 tag 要用的 API。</p>
+        <p v-else class="bbi-field-hint">Chưa có kênh. Bấm “Thêm kênh” để cấu hình API dùng tạo tag.</p>
       </Collapsible>
 
-      <Collapsible title="自动生成 tag" :open="false">
+      <Collapsible title="Tự động tạo tag" :open="false">
         <label class="bbi-switch-row">
-          <span class="bbi-field-label">自动生成 tag</span>
+          <span class="bbi-field-label">Tự động tạo tag</span>
           <input v-model="settings.autoTag.enabled" type="checkbox" class="bbi-checkbox" />
         </label>
-        <p class="bbi-field-hint">AI 正文生成后自动判断该楼是否需要插图,需要就写入生图 tag。</p>
+        <p class="bbi-field-hint">Sau khi AI viết xong, tự xét tầng đó có cần minh hoạ không, cần thì ghi tag tạo ảnh.</p>
 
         <label class="bbi-switch-row">
-          <span class="bbi-field-label">自动生成图片</span>
+          <span class="bbi-field-label">Tự động tạo ảnh</span>
           <input v-model="settings.autoTag.autoGenerate" type="checkbox" class="bbi-checkbox" />
         </label>
-        <p class="bbi-field-hint">写入 tag 后立即按当前出图渠道自动出图;关闭则只写 tag,在卡片上手动生成。</p>
+        <p class="bbi-field-hint">Ghi tag xong tạo ảnh ngay theo kênh hiện tại; tắt thì chỉ ghi tag, tự bấm tạo trên thẻ.</p>
 
         <label class="bbi-num-row">
-          <span class="bbi-field-label">携带最近 AI 楼数</span>
+          <span class="bbi-field-label">Số tầng AI gần nhất gửi kèm</span>
           <input
             v-model.number="settings.autoTag.contextMessages"
             class="bbi-input bbi-num"
@@ -753,10 +752,10 @@ async function confirmUpdate() {
             @change="normalizeAutoTagNumbers"
           />
         </label>
-        <p class="bbi-field-hint">按 AI 故事楼计数,中间的 user 楼一并携带；两种生成方式共用此范围。</p>
+        <p class="bbi-field-hint">Đếm theo tầng truyện của AI, các tầng user ở giữa được gửi kèm; cả hai cách tạo dùng chung phạm vi này.</p>
 
         <label class="bbi-num-row">
-          <span class="bbi-field-label">单楼最少图片数</span>
+          <span class="bbi-field-label">Số ảnh tối thiểu mỗi tầng</span>
           <input
             v-model.number="settings.autoTag.minImages"
             class="bbi-input bbi-num"
@@ -769,7 +768,7 @@ async function confirmUpdate() {
         </label>
 
         <label class="bbi-num-row">
-          <span class="bbi-field-label">单楼最多图片数</span>
+          <span class="bbi-field-label">Số ảnh tối đa mỗi tầng</span>
           <input
             v-model.number="settings.autoTag.maxImages"
             class="bbi-input bbi-num"
@@ -779,10 +778,10 @@ async function confirmUpdate() {
             @change="normalizeAutoTagNumbers('maxImages')"
           />
         </label>
-        <p class="bbi-field-hint">最少设为 0 时允许不出图;最多数量始终受插件硬限制。</p>
+        <p class="bbi-field-hint">Tối thiểu đặt 0 là cho phép không tạo ảnh; số tối đa luôn bị giới hạn cứng của plugin.</p>
 
         <label class="bbi-num-row">
-          <span class="bbi-field-label">失败自动重试次数</span>
+          <span class="bbi-field-label">Số lần tự thử lại khi lỗi</span>
           <input
             v-model.number="settings.autoTag.retryCount"
             class="bbi-input bbi-num"
@@ -793,145 +792,144 @@ async function confirmUpdate() {
             @change="normalizeAutoTagNumbers"
           />
         </label>
-        <p class="bbi-field-hint">副 API 请求失败或返回无法解析时自动重试；0 = 不重试，最多 5 次。</p>
+        <p class="bbi-field-hint">Tự thử lại khi yêu cầu API phụ lỗi hoặc kết quả không đọc được; 0 = không thử, tối đa 5 lần.</p>
       </Collapsible>
 
       <!-- 排除角色:名单与柏宝书共享(见 state/settings.ts 的共享存储),任一端改动自动同步 -->
-      <Collapsible title="排除角色" :open="false">
-        <p class="bbi-field-hint">名单内角色的聊天里不自动生成生图 tag。名单与柏宝书共享,任一端改动自动同步。</p>
+      <Collapsible title="Loại trừ nhân vật" :open="false">
+        <p class="bbi-field-hint">Chat của nhân vật trong danh sách sẽ không tự tạo tag ảnh. Danh sách dùng chung với Bách Bảo Thư, sửa bên nào cũng tự đồng bộ.</p>
         <div class="bbi-channel-bar">
-          <span class="bbi-field-label">已排除 {{ settings.excludes.excludedChars.length }} 个</span>
+          <span class="bbi-field-label">Đã loại trừ {{ settings.excludes.excludedChars.length }} nhân vật</span>
           <button class="bbi-btn bbi-btn-primary bbi-btn-sm" type="button" @click="openExclude">
-            <Icon name="edit" /> 编辑名单
+            <Icon name="edit" /> Sửa danh sách
           </button>
         </div>
         <ul v-if="settings.excludes.excludedChars.length" class="bbi-exclude-chips">
           <li v-for="name in settings.excludes.excludedChars" :key="name" class="bbi-exclude-chip">
             <span class="bbi-exclude-chip-name">{{ name }}</span>
-            <button class="bbi-exclude-chip-x" type="button" title="移出名单" @click="toggleExcluded(name)">
+            <button class="bbi-exclude-chip-x" type="button" title="Bỏ khỏi danh sách" @click="toggleExcluded(name)">
               <Icon name="close" />
             </button>
           </li>
         </ul>
-        <p v-else class="bbi-field-hint">名单为空,所有角色都启用自动 tag。</p>
+        <p v-else class="bbi-field-hint">Danh sách trống, mọi nhân vật đều bật tag tự động.</p>
       </Collapsible>
 
       <!-- 排除世界书内容:与柏宝书同名单共享 -->
-      <Collapsible title="排除世界书内容" :open="false">
+      <Collapsible title="Loại trừ nội dung world book" :open="false">
         <p class="bbi-field-hint">
-          从生成 tag 参考的世界书里剔除对画面无用的条目,省 token 也避免干扰。名单与柏宝书共享；仅影响独立组装模式，当前预设模式由 ST 自己激活世界书。
+          Loại các mục vô ích cho khung hình khỏi world book tham chiếu khi tạo tag, tiết kiệm token và tránh nhiễu. Danh sách dùng chung với Bách Bảo Thư; chỉ ảnh hưởng chế độ tự ghép prompt, chế độ preset hiện tại do ST tự kích hoạt world book.
         </p>
 
         <!-- 整本排除:复刻排除角色的搜索+勾选弹窗 -->
         <div class="bbi-channel-bar">
-          <span class="bbi-field-label">整本排除 · 已选 {{ settings.excludes.excludedWorldNames.length }} 本</span>
+          <span class="bbi-field-label">Loại cả quyển · đã chọn {{ settings.excludes.excludedWorldNames.length }} quyển</span>
           <button class="bbi-btn bbi-btn-primary bbi-btn-sm" type="button" @click="openExcludeWorld">
-            <Icon name="edit" /> 编辑名单
+            <Icon name="edit" /> Sửa danh sách
           </button>
         </div>
         <ul v-if="settings.excludes.excludedWorldNames.length" class="bbi-exclude-chips">
           <li v-for="name in settings.excludes.excludedWorldNames" :key="name" class="bbi-exclude-chip">
             <span class="bbi-exclude-chip-name">{{ name }}</span>
-            <button class="bbi-exclude-chip-x" type="button" title="移出名单" @click="toggleWorldExcluded(name)">
+            <button class="bbi-exclude-chip-x" type="button" title="Bỏ khỏi danh sách" @click="toggleWorldExcluded(name)">
               <Icon name="close" />
             </button>
           </li>
         </ul>
-        <p v-else class="bbi-field-hint">未排除任何世界书；独立组装模式下，全部激活条目都会进 tag 生成参考。</p>
+        <p v-else class="bbi-field-hint">Chưa loại quyển nào; ở chế độ tự ghép prompt, mọi mục được kích hoạt đều vào tham chiếu tạo tag.</p>
 
         <hr class="bbi-rule" />
 
         <!-- 按条目名过滤:复刻清洗标签的输入框 + chips -->
         <div class="bbi-field-head">
-          <span class="bbi-field-label">按条目名过滤</span>
+          <span class="bbi-field-label">Lọc theo tên mục</span>
         </div>
         <p class="bbi-field-hint">
-          按条目备注名<strong>包含</strong>匹配(不分大小写),支持正则(如 <code>^规则</code>)。
-          预置的 <code>\[mvu[\s\S]*?\]</code> 用于过滤 MVU 机制条目,不需要可删。
+          Khớp theo việc tên ghi chú của mục<strong> có chứa</strong> (không phân biệt hoa thường), hỗ trợ regex (ví dụ <code>^Quy tắc</code>). Mục có sẵn <code>\[mvu[\s\S]*?\]</code> dùng để lọc các mục cơ chế MVU, không cần thì xoá.
         </p>
         <div class="bbi-striptag-bar">
           <input
             v-model="wiPatternDraft"
             class="bbi-input"
             type="text"
-            placeholder="条目名或正则,如 附加 或 ^规则"
+            placeholder="Tên mục hoặc regex"
             @keydown.enter.prevent="addWiPattern"
           />
           <button class="bbi-btn bbi-btn-primary bbi-btn-sm" type="button" @click="addWiPattern">
-            <Icon name="plus" /> 添加
+            <Icon name="plus" /> Thêm
           </button>
         </div>
         <ul v-if="settings.excludes.excludedWorldInfoPatterns.length" class="bbi-exclude-chips">
           <li v-for="pat in settings.excludes.excludedWorldInfoPatterns" :key="pat" class="bbi-exclude-chip">
             <span class="bbi-exclude-chip-name">{{ pat }}</span>
-            <button class="bbi-exclude-chip-x" type="button" title="移除" @click="removeWiPattern(pat)">
+            <button class="bbi-exclude-chip-x" type="button" title="Gỡ" @click="removeWiPattern(pat)">
               <Icon name="close" />
             </button>
           </li>
         </ul>
-        <p v-else class="bbi-field-hint">暂无条目名规则。</p>
+        <p v-else class="bbi-field-hint">Chưa có quy tắc tên mục.</p>
       </Collapsible>
 
       <!-- 自定义清洗标签:与柏宝书同名单共享 -->
-      <Collapsible title="自定义清洗标签" :open="false">
+      <Collapsible title="Thẻ làm sạch tự định nghĩa" :open="false">
         <p class="bbi-field-hint">
-          填入标签名(如 <code>snow</code>),正文与世界书扫描时会把 <code>&lt;snow&gt;…&lt;/snow&gt;</code> 整块删掉。名单与柏宝书共享。
+          Điền tên thẻ (ví dụ <code>snow</code>), khi quét chính văn và world book sẽ xoá cả khối <code>&lt;snow&gt;…&lt;/snow&gt;</code> . Danh sách dùng chung với Bách Bảo Thư.
         </p>
         <div class="bbi-striptag-bar">
           <input
             v-model="stripTagDraft"
             class="bbi-input"
             type="text"
-            placeholder="标签名,如 snow"
+            placeholder="Tên thẻ, ví dụ snow"
             @keydown.enter.prevent="addStripTag"
           />
           <button class="bbi-btn bbi-btn-primary bbi-btn-sm" type="button" @click="addStripTag">
-            <Icon name="plus" /> 添加
+            <Icon name="plus" /> Thêm
           </button>
         </div>
         <ul v-if="settings.excludes.customStripTags.length" class="bbi-exclude-chips">
           <li v-for="tag in settings.excludes.customStripTags" :key="tag" class="bbi-exclude-chip">
             <span class="bbi-exclude-chip-name">&lt;{{ tag }}&gt;</span>
-            <button class="bbi-exclude-chip-x" type="button" title="移除" @click="removeStripTag(tag)">
+            <button class="bbi-exclude-chip-x" type="button" title="Gỡ" @click="removeStripTag(tag)">
               <Icon name="close" />
             </button>
           </li>
         </ul>
-        <p v-else class="bbi-field-hint">暂无自定义标签。仅内置清洗(思维链、注释、物品旁注等)生效。</p>
+        <p v-else class="bbi-field-hint">Chưa có thẻ tự định nghĩa. Chỉ phần làm sạch có sẵn (chuỗi suy luận, chú thích, ghi chú vật phẩm…) có hiệu lực.</p>
       </Collapsible>
 
       <!-- 自定义提示词(与柏宝书同款入口,独立成区) -->
-      <Collapsible title="自定义提示词" :open="false">
+      <Collapsible title="Prompt tự chỉnh" :open="false">
         <ul class="bbi-prompt-list">
           <li v-for="m in TAG_PROMPT_METAS" :key="m.key" class="bbi-prompt-item">
             <button class="bbi-prompt-open" type="button" @click="openTagPrompt(m)">
               <span class="bbi-prompt-name">{{ m.label }}</span>
               <span class="bbi-prompt-state" :class="{ 'is-custom': isTagPromptCustom(m.key) }">
-                {{ isTagPromptCustom(m.key) ? '已自定义' : '默认' }}
+                {{ isTagPromptCustom(m.key) ? 'Đã tự chỉnh' : 'Mặc định' }}
               </span>
               <Icon name="edit" class="bbi-prompt-edit" />
             </button>
           </li>
         </ul>
         <p class="bbi-field-hint prompt-moved-hint">
-          NAI 与 ComfyUI 的书写规范与思维链均已移到「渠道 → 对应后端 → 提示词库」,可存多套、按出图方案选用。
+          Quy cách viết và chuỗi suy luận của NAI và ComfyUI đã chuyển sang “Kênh → backend tương ứng → Thư viện prompt”, lưu được nhiều bộ, chọn theo phương án tạo ảnh.
         </p>
       </Collapsible>
     </div>
 
     <!-- ===== 排除角色弹窗:搜索 + 勾选列表 ===== -->
     <ModalMask :open="excludeOpen" @close="closeExclude">
-      <div class="bbi-modal" role="dialog" aria-modal="true" aria-label="编辑排除名单">
+      <div class="bbi-modal" role="dialog" aria-modal="true" aria-label="Sửa danh sách loại trừ">
         <header class="bbi-modal-head">
-          <span class="bbi-modal-title">排除角色</span>
-          <button class="bbi-icon-mini" type="button" title="关闭" @click="closeExclude"><Icon name="close" /></button>
+          <span class="bbi-modal-title">Loại trừ nhân vật</span>
+          <button class="bbi-icon-mini" type="button" title="Đóng" @click="closeExclude"><Icon name="close" /></button>
         </header>
 
         <input
           v-model="excludeSearch"
           class="bbi-input"
           type="search"
-          placeholder="搜索角色名…"
+          placeholder="Tìm tên nhân vật…"
           spellcheck="false"
         />
 
@@ -945,31 +943,31 @@ async function confirmUpdate() {
             />
             <span class="bbi-exclude-row-name">{{ name }}</span>
           </label>
-          <p v-if="!charNames.length" class="bbi-field-hint">未读取到角色列表。请先在 ST 里加载角色卡。</p>
-          <p v-else-if="!filteredCharNames.length" class="bbi-field-hint">没有匹配「{{ excludeSearch }}」的角色。</p>
+          <p v-if="!charNames.length" class="bbi-field-hint">Không đọc được danh sách nhân vật. Hãy nạp thẻ nhân vật trong ST trước.</p>
+          <p v-else-if="!filteredCharNames.length" class="bbi-field-hint">Không có chuỗi họa sĩ khớp “{{ excludeSearch }}”.</p>
         </div>
 
         <footer class="bbi-modal-foot">
-          <span class="bbi-exclude-count">共 {{ charNames.length }} 个角色 · 已排除 {{ settings.excludes.excludedChars.length }}</span>
+          <span class="bbi-exclude-count">Tổng {{ charNames.length }} nhân vật · đã loại trừ {{ settings.excludes.excludedChars.length }}</span>
           <span class="bbi-modal-foot-spacer"></span>
-          <button class="bbi-btn bbi-btn-primary" type="button" @click="closeExclude">完成</button>
+          <button class="bbi-btn bbi-btn-primary" type="button" @click="closeExclude">Xong</button>
         </footer>
       </div>
     </ModalMask>
 
     <!-- ===== 排除世界书弹窗:搜索 + 勾选列表(复刻排除角色) ===== -->
     <ModalMask :open="excludeWorldOpen" @close="closeExcludeWorld">
-      <div class="bbi-modal" role="dialog" aria-modal="true" aria-label="编辑排除世界书名单">
+      <div class="bbi-modal" role="dialog" aria-modal="true" aria-label="Sửa danh sách world book bị loại">
         <header class="bbi-modal-head">
-          <span class="bbi-modal-title">整本排除世界书</span>
-          <button class="bbi-icon-mini" type="button" title="关闭" @click="closeExcludeWorld"><Icon name="close" /></button>
+          <span class="bbi-modal-title">Loại cả quyển world book</span>
+          <button class="bbi-icon-mini" type="button" title="Đóng" @click="closeExcludeWorld"><Icon name="close" /></button>
         </header>
 
         <input
           v-model="excludeWorldSearch"
           class="bbi-input"
           type="search"
-          placeholder="搜索世界书名…"
+          placeholder="Tìm tên world book…"
           spellcheck="false"
         />
 
@@ -983,47 +981,47 @@ async function confirmUpdate() {
             />
             <span class="bbi-exclude-row-name">{{ name }}</span>
           </label>
-          <p v-if="!worldNames.length" class="bbi-field-hint">未读取到世界书。请先在 ST 里加载 / 挂载世界书。</p>
-          <p v-else-if="!filteredWorldNames.length" class="bbi-field-hint">没有匹配「{{ excludeWorldSearch }}」的世界书。</p>
+          <p v-if="!worldNames.length" class="bbi-field-hint">Không đọc được world book. Hãy nạp / gắn world book trong ST trước.</p>
+          <p v-else-if="!filteredWorldNames.length" class="bbi-field-hint">Không có chuỗi họa sĩ khớp “{{ excludeWorldSearch }}” của world book.</p>
         </div>
 
         <footer class="bbi-modal-foot">
-          <span class="bbi-exclude-count">共 {{ worldNames.length }} 本 · 已排除 {{ settings.excludes.excludedWorldNames.length }}</span>
+          <span class="bbi-exclude-count">Tổng {{ worldNames.length }} quyển · đã loại trừ {{ settings.excludes.excludedWorldNames.length }}</span>
           <span class="bbi-modal-foot-spacer"></span>
-          <button class="bbi-btn bbi-btn-primary" type="button" @click="closeExcludeWorld">完成</button>
+          <button class="bbi-btn bbi-btn-primary" type="button" @click="closeExcludeWorld">Xong</button>
         </footer>
       </div>
     </ModalMask>
 
     <!-- ===== 渠道编辑弹窗 ===== -->
     <ModalMask :open="!!editingChannel" @close="closeChannel">
-      <div v-if="editingChannel" class="bbi-modal" role="dialog" aria-modal="true" aria-label="编辑渠道">
+      <div v-if="editingChannel" class="bbi-modal" role="dialog" aria-modal="true" aria-label="Sửa kênh">
         <header class="bbi-modal-head">
-          <span class="bbi-modal-title">编辑渠道</span>
-          <button class="bbi-icon-mini" type="button" title="关闭" @click="closeChannel"><Icon name="close" /></button>
+          <span class="bbi-modal-title">Sửa kênh</span>
+          <button class="bbi-icon-mini" type="button" title="Đóng" @click="closeChannel"><Icon name="close" /></button>
         </header>
 
         <label class="bbi-modal-field">
-          <span class="bbi-modal-label">渠道名</span>
-          <input v-model="editingChannel.name" class="bbi-input" placeholder="渠道名" />
+          <span class="bbi-modal-label">Tên kênh</span>
+          <input v-model="editingChannel.name" class="bbi-input" placeholder="Tên kênh" />
         </label>
         <label class="bbi-modal-field">
-          <span class="bbi-modal-label">API 地址</span>
-          <input v-model="editingChannel.url" class="bbi-input" placeholder="如 https://api.openai.com/v1" />
+          <span class="bbi-modal-label">Địa chỉ API</span>
+          <input v-model="editingChannel.url" class="bbi-input" placeholder="Ví dụ https://api.openai.com/v1" />
         </label>
         <label class="bbi-modal-field">
-          <span class="bbi-modal-label">API 密钥</span>
+          <span class="bbi-modal-label">Khoá API</span>
           <div class="bbi-model-row">
             <input
               v-model="editingChannel.key"
               class="bbi-input"
               :type="showKey ? 'text' : 'password'"
-              placeholder="API 密钥"
+              placeholder="Khoá API"
             />
             <button
               class="bbi-icon-mini"
               type="button"
-              :title="showKey ? '隐藏密钥' : '显示密钥'"
+              :title="showKey ? 'Ẩn khoá' : 'Hiện khoá'"
               :aria-pressed="showKey"
               @click="showKey = !showKey"
             >
@@ -1032,14 +1030,14 @@ async function confirmUpdate() {
           </div>
         </label>
         <label class="bbi-modal-field">
-          <span class="bbi-modal-label">模型</span>
+          <span class="bbi-modal-label">Model</span>
           <div class="bbi-model-row">
             <!-- 可搜索 combobox:已拉取到模型列表时,聚焦弹出过滤菜单;没列表时就是普通输入框 -->
             <div class="bbi-combo">
               <input
                 v-model="editingChannel.model"
                 class="bbi-input"
-                :placeholder="modelList.length ? '搜索或输入模型名…' : '模型名,如 gpt-4o-mini'"
+                :placeholder="modelList.length ? 'Tìm hoặc gõ tên model…' : 'Tên model, ví dụ gpt-4o-mini'"
                 @focus="openModelMenu"
                 @input="modelQuery = editingChannel.model; modelMenuOpen = true"
                 @blur="closeModelMenuSoon"
@@ -1047,7 +1045,7 @@ async function confirmUpdate() {
               <!-- 自绘下拉三角(纯装饰,pointer-events:none → 点击穿透到输入框照常聚焦展开);仅在有可选模型时显示 -->
               <span v-if="modelList.length" class="bbi-combo-caret" :class="{ 'is-open': modelMenuOpen }" aria-hidden="true" />
               <ul v-if="modelMenuOpen && modelList.length" class="bbi-combo-menu">
-                <li v-if="!filteredModels.length" class="bbi-combo-empty">无匹配模型</li>
+                <li v-if="!filteredModels.length" class="bbi-combo-empty">Không có model khớp</li>
                 <li
                   v-for="m in filteredModels"
                   :key="m"
@@ -1062,7 +1060,7 @@ async function confirmUpdate() {
             <button
               class="bbi-icon-mini"
               type="button"
-              :title="loadingModels[editingChannel.id] ? '拉取中…' : '拉取模型'"
+              :title="loadingModels[editingChannel.id] ? 'Đang lấy…' : 'Lấy danh sách model'"
               :disabled="loadingModels[editingChannel.id]"
               @click="pullModels(editingChannel)"
             >
@@ -1072,71 +1070,71 @@ async function confirmUpdate() {
         </label>
         <div class="bbi-channel-row">
           <label class="bbi-mini-field">
-            <span>温度</span>
+            <span>Nhiệt độ</span>
             <input v-model.number="editingChannel.temperature" class="bbi-input" type="number" step="0.1" min="0" max="2" />
           </label>
           <label class="bbi-mini-field">
-            <span>最大 token</span>
+            <span>Token tối đa</span>
             <input v-model.number="editingChannel.maxTokens" class="bbi-input" type="number" step="256" min="256" />
           </label>
           <label class="bbi-mini-field">
-            <span>超时(秒)</span>
+            <span>Hết giờ (giây)</span>
             <input v-model.number="editingChannel.timeoutSec" class="bbi-input" type="number" step="10" min="1" />
           </label>
           <!-- 思考强度用 BbiSelect(纯选择,不唤起输入法);它自带 180px 固定宽,
                这里要跟其余三个等分,故在 .bbi-mini-field 内用 :deep 放开宽度 -->
           <div class="bbi-mini-field">
-            <span>思考强度</span>
+            <span>Mức suy luận</span>
             <BbiSelect
               v-model="editingChannel.reasoningEffort"
               :options="REASONING_EFFORT_OPTIONS"
-              aria-label="思考强度"
+              aria-label="Mức suy luận"
             />
           </div>
         </div>
         <span class="bbi-field-hint">
           {{
             editingTagGenMode === 'independent'
-              ? '思考强度不知道的就选 auto，关思考选 none，DS 系推荐 max'
-              : '预设模式下选 auto 将沿用所选预设里的思考强度；也可手动指定 none / low / high 等覆盖'
+              ? 'Không rõ mức suy luận thì chọn auto, tắt suy luận chọn none, dòng DS nên chọn max'
+              : 'Ở chế độ preset, chọn auto sẽ giữ mức suy luận trong preset đã chọn; cũng có thể chỉ định none / low / high… để ghi đè'
           }}
         </span>
         <label class="bbi-switch-row">
-          <span class="bbi-modal-label">流式传输</span>
+          <span class="bbi-modal-label">Truyền dạng stream</span>
           <input v-model="editingChannel.stream" type="checkbox" class="bbi-checkbox" />
         </label>
 
         <div class="bbi-tag-gen-mode">
           <div class="bbi-assign">
             <div class="bbi-assign-row">
-              <span class="bbi-field-label">tag 提示词方式</span>
-              <BbiSelect v-model="editingTagGenModeSel" :options="TAG_GEN_MODE_OPTIONS" aria-label="此渠道的 tag 提示词方式" />
+              <span class="bbi-field-label">Cách dựng prompt tag</span>
+              <BbiSelect v-model="editingTagGenModeSel" :options="TAG_GEN_MODE_OPTIONS" aria-label="Cách dựng prompt tag của kênh này" />
             </div>
           </div>
           <div v-if="editingTagGenMode === 'named-preset'" class="bbi-assign">
             <div class="bbi-assign-row">
-              <span class="bbi-field-label">指定预设</span>
+              <span class="bbi-field-label">Preset chỉ định</span>
               <BbiSelect
                 v-model="editingTagGenPreset"
                 :options="CHANNEL_TAG_GEN_PRESET_OPTIONS"
-                aria-label="此渠道生成 tag 使用的 ST 预设"
+                aria-label="Preset ST mà kênh này dùng để tạo tag"
               />
             </div>
           </div>
-          <p v-if="editingTagGenMode === 'current-preset'" class="bbi-field-hint">使用当前预设进行生成tag</p>
-          <p v-else-if="editingTagGenMode === 'named-preset'" class="bbi-field-hint">使用指定预设进行生成tag</p>
-          <p v-else class="bbi-field-hint">由插件独立组装提示词</p>
+          <p v-if="editingTagGenMode === 'current-preset'" class="bbi-field-hint">Dùng preset hiện tại để tạo tag</p>
+          <p v-else-if="editingTagGenMode === 'named-preset'" class="bbi-field-hint">Dùng preset chỉ định để tạo tag</p>
+          <p v-else class="bbi-field-hint">Plugin tự ghép prompt</p>
         </div>
 
         <label class="bbi-modal-field">
-          <span class="bbi-modal-label">排除参数</span>
+          <span class="bbi-modal-label">Tham số loại bỏ</span>
           <input
             v-model="excludeParamsText"
             class="bbi-input"
             type="text"
-            placeholder="逗号分隔,如 temperature, max_tokens"
+            placeholder="Cách nhau bằng dấu phẩy, ví dụ temperature, max_tokens"
           />
-          <span class="bbi-field-hint">这些参数会在发请求前从请求体里删除,用于规避不接受该参数的兼容端点报错。逗号分隔,留空则不排除。</span>
+          <span class="bbi-field-hint">Các tham số này bị xoá khỏi thân yêu cầu trước khi gửi, để tránh lỗi ở endpoint tương thích không nhận chúng. Cách nhau bằng dấu phẩy, để trống thì không loại.</span>
         </label>
         <p v-if="testing[editingChannel.id]" class="bbi-channel-test">{{ testing[editingChannel.id] }}</p>
 
@@ -1144,13 +1142,13 @@ async function confirmUpdate() {
           <!-- 删除靠左、与右侧主操作拉开,破坏性动作不与「完成」相邻,降低误触。
                删除:始终显示文字;测试:PC 显「测试渠道」,移动端只显「测试」(短版,省版面) -->
           <button class="bbi-btn bbi-btn-danger" type="button" @click="askRemoveChannel">
-            <Icon name="trash" /> 删除
+            <Icon name="trash" /> Xoá
           </button>
           <span class="bbi-modal-foot-spacer"></span>
-          <button class="bbi-btn" type="button" title="测试渠道" @click="doTest(editingChannel)">
-            <Icon name="plug" /> <span class="bbi-btn-label-full">测试渠道</span><span class="bbi-btn-label-short">测试</span>
+          <button class="bbi-btn" type="button" title="Kiểm tra kênh" @click="doTest(editingChannel)">
+            <Icon name="plug" /> <span class="bbi-btn-label-full">Kiểm tra kênh</span><span class="bbi-btn-label-short">Kiểm tra</span>
           </button>
-          <button class="bbi-btn bbi-btn-primary" type="button" @click="confirmChannel">完成</button>
+          <button class="bbi-btn bbi-btn-primary" type="button" @click="confirmChannel">Xong</button>
         </footer>
 
         <!-- 删除渠道二次确认:叠在渠道弹窗之上。置于 v-if="editingChannel" 块内,
@@ -1158,14 +1156,14 @@ async function confirmUpdate() {
              ConfirmDialog 自身 teleport + top-layer,放这儿不影响其渲染层级。 -->
         <ConfirmDialog
           v-model:open="confirmDeleteOpen"
-          title="删除渠道"
-          confirm-text="删除"
+          title="Xoá kênh"
+          confirm-text="Xoá"
           confirm-icon="trash"
           tone="danger"
           top-layer
           @confirm="confirmRemoveChannel"
         >
-          确定删除渠道「{{ editingChannel.name || '未命名渠道' }}」吗?此操作不可撤销,已指派该渠道的任务会被清空。
+          Chắc chắn xoá kênh “{{ editingChannel.name || 'Kênh chưa đặt tên' }}”? Không hoàn tác được, tác vụ đang gán kênh này sẽ bị bỏ trống.
         </ConfirmDialog>
       </div>
     </ModalMask>
@@ -1177,11 +1175,11 @@ async function confirmUpdate() {
         class="bbi-modal bbi-modal-wide"
         role="dialog"
         aria-modal="true"
-        :aria-label="`编辑${editingTagPrompt.label}`"
+        :aria-label="`Sửa ${editingTagPrompt.label}`"
       >
         <header class="bbi-modal-head">
-          <span class="bbi-modal-title">编辑{{ editingTagPrompt.label }}</span>
-          <button class="bbi-icon-mini" type="button" title="关闭" @click="closeTagPrompt"><Icon name="close" /></button>
+          <span class="bbi-modal-title">Sửa {{ editingTagPrompt.label }}</span>
+          <button class="bbi-icon-mini" type="button" title="Đóng" @click="closeTagPrompt"><Icon name="close" /></button>
         </header>
 
         <p class="bbi-modal-label">{{ editingTagPrompt.hint }}</p>
@@ -1189,7 +1187,7 @@ async function confirmUpdate() {
         <!-- 可用宏:点一下插入到光标处(规范与思维链四份都有自然语言条件段,ComfyUI 规范另有 {{nl}};
              无宏的条目不显示这一栏) -->
         <div v-if="editingTagPrompt.macros.length" class="bbi-macro-bar">
-          <span class="bbi-macro-tip">点击插入宏:</span>
+          <span class="bbi-macro-tip">Bấm để chèn macro:</span>
           <button
             v-for="mac in editingTagPrompt.macros"
             :key="mac.token"
@@ -1213,25 +1211,25 @@ async function confirmUpdate() {
 
         <footer class="bbi-modal-foot">
           <button class="bbi-btn bbi-btn-danger" type="button" @click="resetTagPromptDraft">
-            <Icon name="refresh" /> 恢复默认
+            <Icon name="refresh" /> Khôi phục mặc định
           </button>
           <span class="bbi-modal-foot-spacer"></span>
-          <button class="bbi-btn" type="button" @click="closeTagPrompt">取消</button>
-          <button class="bbi-btn bbi-btn-primary" type="button" @click="saveTagPrompt">完成</button>
+          <button class="bbi-btn" type="button" @click="closeTagPrompt">Huỷ</button>
+          <button class="bbi-btn bbi-btn-primary" type="button" @click="saveTagPrompt">Xong</button>
         </footer>
       </div>
     </ModalMask>
 
     <ConfirmDialog
       v-model:open="updateConfirmOpen"
-      title="发现新版本"
-      confirm-text="更新并刷新"
-      busy-text="更新中…"
+      title="Có phiên bản mới"
+      confirm-text="Cập nhật và tải lại"
+      busy-text="Đang cập nhật…"
       :busy="updateState.updating"
       @confirm="confirmUpdate"
     >
-      当前版本 v{{ updateState.current || '—' }},最新版本 v{{ updateState.latest }}。<br />
-      现在更新吗?更新完成后会自动刷新页面生效。
+      Phiên bản hiện tại v{{ updateState.current || '—' }}, mới nhất v{{ updateState.latest }}.<br />
+      Cập nhật ngay? Xong sẽ tự tải lại trang để có hiệu lực.
     </ConfirmDialog>
   </section>
 </template>

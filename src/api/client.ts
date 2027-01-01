@@ -154,7 +154,7 @@ function registerRawApiCapture(
           pending.value = data;
         })
         .catch(error => {
-          console.debug('[柏宝绘] 原始 API 响应克隆解析失败(已忽略)', error);
+          console.debug('[Bách Bảo Hội] Không phân tích được bản sao phản hồi API gốc (đã bỏ qua)', error);
         });
     }
     return response;
@@ -361,7 +361,7 @@ async function estimateTokens(id: number, messages: ChatMsg[], response: string)
       ),
     );
   } catch (e) {
-    console.debug('[柏宝绘] token 估算失败(已忽略)', e);
+    console.debug('[Bách Bảo Hội] Ước tính token thất bại (đã bỏ qua)', e);
   }
 }
 
@@ -395,7 +395,7 @@ async function withTimeout<T>(
   try {
     return await task(ctrl.signal);
   } catch (e) {
-    if (timedOut) throw new ApiError(`${label}超时(>${timeoutSec}秒)`);
+    if (timedOut) throw new ApiError(`${label} quá thời gian (>${timeoutSec} giây)`);
     throw e;
   } finally {
     clearTimeout(timer);
@@ -502,8 +502,8 @@ async function requestCompletionAtUrl(
   opts: RequestOptions = {},
 ): Promise<string> {
   const ctx = getContext();
-  if (!ctx) throw new ApiError('SillyTavern 上下文不可用');
-  if (!channel.url || !channel.model) throw new ApiError('副 API 渠道未配置完整(缺 url 或 model)');
+  if (!ctx) throw new ApiError('Không dùng được ngữ cảnh SillyTavern');
+  if (!channel.url || !channel.model) throw new ApiError('Kênh API phụ chưa cấu hình đủ (thiếu url hoặc model)');
 
   const stream = channel.stream ?? false;
   const body = buildRequestBody(channel, messages, reverseProxy, stream);
@@ -513,8 +513,8 @@ async function requestCompletionAtUrl(
   // 历史埋点:登记在真正发请求之前,失败/超时也留痕(排查时要看的往往正是失败那次)。
   const historyId = safeHistory(() =>
     beginLlm({
-      source: opts.source || '未标注',
-      channelName: channel.name || channel.model || '(未命名渠道)',
+      source: opts.source || 'Không ghi rõ',
+      channelName: channel.name || channel.model || '(kênh chưa đặt tên)',
       model: channel.model,
       stream,
       messages,
@@ -522,7 +522,7 @@ async function requestCompletionAtUrl(
   );
 
   try {
-    const result = await withTimeout(timeoutSec, opts.signal, '副 API 请求', async signal => {
+    const result = await withTimeout(timeoutSec, opts.signal, 'Yêu cầu API phụ', async signal => {
       const resp = await fetch(GENERATE_URL, {
         method: 'POST',
         headers: ctx.getRequestHeaders(),
@@ -532,13 +532,13 @@ async function requestCompletionAtUrl(
 
       if (!resp.ok) {
         const text = await resp.text().catch(() => '');
-        throw new ApiError(`副 API 请求失败 (${resp.status}): ${text.slice(0, 300)}`, resp.status);
+        throw new ApiError(`Yêu cầu API phụ thất bại (${resp.status}): ${text.slice(0, 300)}`, resp.status);
       }
 
       // 流式:按 SSE 增量拼接;非流式:直接解析 JSON。
       if (stream) {
         const streamed = await readSseContent(resp);
-        if (!streamed) throw new ApiError('空回复');
+        if (!streamed) throw new ApiError('Phản hồi rỗng');
         // 流式无 usage:ST 构造上游请求体是字段白名单,不含 stream_options,
         // 没法让上游在末尾回 usage chunk。只能事后本地估算。
         return { content: streamed, usage: { prompt: null, completion: null } };
@@ -546,11 +546,11 @@ async function requestCompletionAtUrl(
 
       const data = await resp.json();
       if (data?.error) {
-        throw new ApiError(data.error.message || '副 API 返回错误');
+        throw new ApiError(data.error.message || 'API phụ trả về lỗi');
       }
 
       const parsed = extractContent(data);
-      if (!parsed) throw new ApiError('空回复');
+      if (!parsed) throw new ApiError('Phản hồi rỗng');
       // ST 代理非流式分支是 response.send(json) 原样透传,故 usage 是上游真值。
       return { content: parsed, usage: readUsage(data) };
     });
@@ -596,7 +596,7 @@ export async function readSseContent(resp: Response): Promise<string> {
   if (!reader) {
     // 无法流式读取(理论上不会):退回当作整体 JSON 处理
     const data = await resp.json().catch(() => null);
-    if (data?.error) throw new ApiError(data.error.message || '副 API 返回错误');
+    if (data?.error) throw new ApiError(data.error.message || 'API phụ trả về lỗi');
     return data ? extractContent(data) : '';
   }
   const decoder = new TextDecoder();
@@ -614,7 +614,7 @@ export async function readSseContent(resp: Response): Promise<string> {
     if (payload === '[DONE]') return;
     try {
       const json = JSON.parse(payload);
-      if (json?.error) throw new ApiError(json.error.message || '副 API 返回错误');
+      if (json?.error) throw new ApiError(json.error.message || 'API phụ trả về lỗi');
       const choice = json?.choices?.[0];
       const src = choice?.delta ?? choice?.message;
       const piece = textOf(src?.content) || textOf(choice?.text);
@@ -659,7 +659,7 @@ export async function readSseContent(resp: Response): Promise<string> {
       } catch {
         // 非 JSON 文本忽略
       }
-      if (json?.error) throw new ApiError(json.error.message || '副 API 返回错误');
+      if (json?.error) throw new ApiError(json.error.message || 'API phụ trả về lỗi');
       if (json) return extractContent(json);
     }
   }
@@ -724,13 +724,13 @@ export function mainApiAvailable(): boolean {
 export async function requestViaMainApi(messages: ChatMsg[], opts: RequestOptions = {}): Promise<string> {
   const ctx = getContext();
   if (typeof ctx?.generateRaw !== 'function') {
-    throw new ApiError('当前 ST 版本不支持 generateRaw,无法跟随主 API');
+    throw new ApiError('Phiên bản ST hiện tại không hỗ trợ generateRaw, không thể dùng theo API chính');
   }
 
   // 历史埋点。跟随主 API 走 ST 内部黑盒,拿不到 usage,token 一律靠估算。
   const historyId = safeHistory(() =>
     beginLlm({
-      source: opts.source || '未标注',
+      source: opts.source || 'Không ghi rõ',
       channelName: FOLLOW_MAIN_API,
       model: '',
       stream: false,
@@ -740,7 +740,7 @@ export async function requestViaMainApi(messages: ChatMsg[], opts: RequestOption
 
   try {
     const content = (await ctx.generateRaw({ prompt: messages, responseLength: MAIN_API_RESPONSE_LENGTH }))?.trim();
-    if (!content) throw new ApiError('空回复');
+    if (!content) throw new ApiError('Phản hồi rỗng');
     // 与副 API 同口径:验收不过记失败,不记「成功」
     opts.validate?.(content);
     if (historyId !== null) {
@@ -766,7 +766,7 @@ export async function requestViaMainApi(messages: ChatMsg[], opts: RequestOption
 
 /* ============ ST 当前预设(实验,经酒馆助手) ============ */
 
-export const CURRENT_PRESET_CHANNEL = '当前预设（名称不可用）';
+export const CURRENT_PRESET_CHANNEL = 'Preset hiện tại (không lấy được tên)';
 
 /**
  * 预设模式仅放行的 ST 宿主内置 extension_prompts 白名单:
@@ -993,14 +993,14 @@ export async function requestViaPreset(
 ): Promise<string> {
   const helper = getTavernHelperGenerate();
   if (!helper) {
-    throw new ApiError('预设模式需要安装并启用「酒馆助手」，或请切回独立组装模式');
+    throw new ApiError('Chế độ preset cần cài và bật Tavern Helper (酒馆助手), hoặc chuyển về chế độ tự ghép prompt');
   }
   const namedPreset = opts.presetName !== undefined;
   const selectedPreset = opts.presetName?.trim() || 'in_use';
-  if (namedPreset && selectedPreset === 'in_use') throw new ApiError('请先选择要用于生成 tag 的 ST 预设');
+  if (namedPreset && selectedPreset === 'in_use') throw new ApiError('Hãy chọn preset ST dùng để tạo tag trước');
   const channel = opts.channel;
   if (channel && (!channel.url || !channel.model)) {
-    throw new ApiError('副 API 渠道未配置完整(缺 url 或 model)');
+    throw new ApiError('Kênh API phụ chưa cấu hình đủ (thiếu url hoặc model)');
   }
 
   const context = getContext();
@@ -1051,7 +1051,7 @@ export async function requestViaPreset(
     : Boolean(context?.chatCompletionSettings?.stream_openai);
   const historyId = safeHistory(() =>
     beginLlm({
-      source: opts.source || '未标注',
+      source: opts.source || 'Không ghi rõ',
       channelName: presetName,
       model: channel?.model ?? '',
       stream: shouldStream,
@@ -1208,8 +1208,8 @@ export async function requestViaPreset(
     // 读不到任何 SSE 块而返回空串;此时从克隆的原始上游非流式 JSON 响应中兜底提取正文。
     const content = extractPresetResultContent(result) || extractPresetRawApiFallback(rawApiResult);
     if (!content) {
-      console.warn('[柏宝绘] 预设请求的正文与 reasoning 均为空', result);
-      throw new ApiError('空回复');
+      console.warn('[Bách Bảo Hội] Yêu cầu theo preset trả về cả nội dung và reasoning đều rỗng', result);
+      throw new ApiError('Phản hồi rỗng');
     }
     opts.validate?.(content);
     if (historyId !== null) {
@@ -1506,13 +1506,13 @@ export async function testChannel(channel: ApiChannel): Promise<{ ok: boolean; m
       channel,
       [{ role: 'user', content: '回复"ok"两个字符即可。' }],
       primaryUrl,
-      { source: '连通性测试' },
+      { source: 'Kiểm tra kết nối' },
     );
     const changed = channel.url.trim().replace(/\/+$/, '') !== primaryUrl;
     if (changed) channel.url = primaryUrl;
     return {
       ok: true,
-      message: `连通正常${changed ? `,已采用:${primaryUrl}` : ''},返回:${reply.slice(0, 40)}`,
+      message: `Kết nối bình thường${changed ? `, đã dùng: ${primaryUrl}` : ''}, phản hồi: ${reply.slice(0, 40)}`,
     };
   } catch (e) {
     if (!(e instanceof ApiError) || (e.status !== 404 && e.status !== 405)) {
@@ -1528,12 +1528,12 @@ export async function testChannel(channel: ApiChannel): Promise<{ ok: boolean; m
         channel,
         [{ role: 'user', content: '回复"ok"两个字符即可。' }],
         fallbackUrl,
-        { source: '连通性测试(备用地址)' },
+        { source: 'Kiểm tra kết nối (địa chỉ dự phòng)' },
       );
       channel.url = fallbackUrl;
       return {
         ok: true,
-        message: `连通正常,已自动改用:${fallbackUrl},返回:${reply.slice(0, 40)}`,
+        message: `Kết nối bình thường, đã tự chuyển sang: ${fallbackUrl}, phản hồi: ${reply.slice(0, 40)}`,
       };
     } catch {
       // 备用地址也失败时保留首个错误,避免把模型名等真实问题掩盖成路径错误。
@@ -1552,8 +1552,8 @@ export async function fetchModels(
   channel: Pick<ApiChannel, 'url' | 'key'> & Partial<Pick<ApiChannel, 'timeoutSec'>>,
 ): Promise<string[]> {
   const ctx = getContext();
-  if (!ctx) throw new ApiError('SillyTavern 上下文不可用');
-  if (!channel.url) throw new ApiError('请先填写 API 地址');
+  if (!ctx) throw new ApiError('Không dùng được ngữ cảnh SillyTavern');
+  if (!channel.url) throw new ApiError('Hãy điền địa chỉ API trước');
 
   const body = {
     chat_completion_source: 'openai',
@@ -1562,7 +1562,7 @@ export async function fetchModels(
   };
 
   const timeoutSec = validTimeoutSec(channel.timeoutSec);
-  return withTimeout(timeoutSec, undefined, '拉取模型', async signal => {
+  return withTimeout(timeoutSec, undefined, 'Lấy danh sách model', async signal => {
     const resp = await fetch(STATUS_URL, {
       method: 'POST',
       headers: ctx.getRequestHeaders(),
@@ -1572,12 +1572,12 @@ export async function fetchModels(
 
     if (!resp.ok) {
       const text = await resp.text().catch(() => '');
-      throw new ApiError(`拉取模型失败 (${resp.status}): ${text.slice(0, 200)}`);
+      throw new ApiError(`Lấy danh sách model thất bại (${resp.status}): ${text.slice(0, 200)}`);
     }
 
     const data = await resp.json();
     if (data?.error && !Array.isArray(data?.data)) {
-      throw new ApiError(data?.message || '拉取模型失败');
+      throw new ApiError(data?.message || 'Lấy danh sách model thất bại');
     }
 
     const list: unknown = data?.data ?? data?.models ?? [];

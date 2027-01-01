@@ -160,7 +160,7 @@ describe('assignFocusImages', () => {
   it('多出来的丢掉;凑不齐就抛错交给重试', () => {
     const extra = [image('P1', 0, 'ab'), image('P4', 0, 'd'), image('P6', 0, 'f'), image('P3', 0, 'c')];
     expect(assignFocusImages(extra, groups(), false)).toHaveLength(3);
-    expect(() => assignFocusImages([image('P1', 0), image('P2', 0)], groups(), true)).toThrow(/第 2 组选段没有对应的漫画页/);
+    expect(() => assignFocusImages([image('P1', 0), image('P2', 0)], groups(), true)).toThrow(/Nhóm đoạn đã chọn thứ 2 không có trang truyện tranh/);
   });
 });
 

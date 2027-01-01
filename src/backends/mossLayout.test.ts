@@ -32,7 +32,7 @@ describe('validateComicLayout', () => {
   it('rejects a zero-area bbox and unknown labels', () => {
     expect(() =>
       validateComicLayout({ summary: 's', items: [{ label: 'character', caption: 'c', bbox: [5, 0, 5, 9] }] }),
-    ).toThrow(/面积为 0/);
+    ).toThrow(/diện tích bằng 0/);
     expect(() =>
       validateComicLayout({ summary: 's', items: [{ label: 'panel', caption: 'c', bbox: [0, 0, 9, 9] }] }),
     ).toThrow(/label/);
@@ -41,7 +41,7 @@ describe('validateComicLayout', () => {
   it('requires text on text items and defaults their caption', () => {
     expect(() =>
       validateComicLayout({ summary: 's', items: [{ label: 'text', caption: 'bubble', bbox: [0, 0, 9, 9] }] }),
-    ).toThrow(/text 不能为空/);
+    ).toThrow(/text không được để trống/);
     const layout = validateComicLayout({ summary: 's', items: [{ label: 'text', text: '你好', bbox: [0, 0, 9, 9] }] });
     expect(layout.items[0]).toEqual({ label: 'text', caption: 'speech bubble', text: '你好', bbox: [0, 0, 9, 9] });
   });

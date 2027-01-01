@@ -10,13 +10,13 @@ const hiresFix = ref(false);
 
 <template>
   <div class="panel">
-    <p class="bbi-page-intro">Stable Diffusion WebUI(A1111 / Forge / reForge),走其 /sdapi/v1 接口。</p>
+    <p class="bbi-page-intro">Stable Diffusion WebUI (A1111 / Forge / reForge), dùng API /sdapi/v1.</p>
 
     <div class="bbi-sections">
-      <Collapsible title="配置" :open="false">
+      <Collapsible title="Cấu hình" :open="false">
         <div class="bbi-field">
           <div class="bbi-field-head">
-            <span class="bbi-field-label">服务地址</span>
+            <span class="bbi-field-label">Địa chỉ dịch vụ</span>
           </div>
           <input
             class="bbi-input"
@@ -29,7 +29,7 @@ const hiresFix = ref(false);
 
         <div class="bbi-field">
           <div class="bbi-field-head">
-            <span class="bbi-field-label">正面质量词</span>
+            <span class="bbi-field-label">Từ chất lượng tích cực</span>
           </div>
           <input
             class="bbi-input"
@@ -38,12 +38,12 @@ const hiresFix = ref(false);
             placeholder="masterpiece, best quality, ..."
             spellcheck="false"
           />
-          <p class="bbi-field-hint">生成时自动拼到正向提示词前面</p>
+          <p class="bbi-field-hint">Tự ghép vào đầu prompt tích cực khi tạo</p>
         </div>
 
         <div class="bbi-field">
           <div class="bbi-field-head">
-            <span class="bbi-field-label">负面提示词</span>
+            <span class="bbi-field-label">Prompt tiêu cực</span>
           </div>
           <input
             class="bbi-input"
@@ -56,46 +56,46 @@ const hiresFix = ref(false);
 
         <div class="bbi-field">
           <div class="bbi-field-head">
-            <span class="bbi-field-label">分辨率</span>
+            <span class="bbi-field-label">Độ phân giải</span>
           </div>
           <input
             class="bbi-input"
             type="text"
             v-model="settings.webui.resolution"
-            placeholder="如 832×1216"
+            placeholder="Ví dụ 832×1216"
             spellcheck="false"
           />
         </div>
 
         <div class="conn-actions">
-          <button class="bbi-btn" type="button" disabled title="功能开发中">
+          <button class="bbi-btn" type="button" disabled title="Chức năng đang phát triển">
             <Icon name="plug" />
-            测试连接
+            Kiểm tra kết nối
           </button>
         </div>
       </Collapsible>
 
-      <Collapsible title="默认参数" :open="true">
+      <Collapsible title="Tham số mặc định" :open="true">
         <div class="be-grid">
           <div class="bbi-field">
             <div class="bbi-field-head">
-              <span class="bbi-field-label">模型(Checkpoint)</span>
+              <span class="bbi-field-label">Model (Checkpoint)</span>
             </div>
             <select class="bbi-input bbi-select" disabled>
-              <option>(连接后自动拉取)</option>
+              <option>(tự lấy sau khi kết nối)</option>
             </select>
           </div>
           <div class="bbi-field">
             <div class="bbi-field-head">
-              <span class="bbi-field-label">采样器</span>
+              <span class="bbi-field-label">Bộ lấy mẫu</span>
             </div>
             <select class="bbi-input bbi-select" disabled>
-              <option>(连接后自动拉取)</option>
+              <option>(tự lấy sau khi kết nối)</option>
             </select>
           </div>
           <div class="bbi-field">
             <div class="bbi-field-head">
-              <span class="bbi-field-label">步数</span>
+              <span class="bbi-field-label">Số bước</span>
             </div>
             <input class="bbi-input" type="number" placeholder="28" disabled />
           </div>
@@ -107,22 +107,22 @@ const hiresFix = ref(false);
           </div>
           <div class="bbi-field">
             <div class="bbi-field-head">
-              <span class="bbi-field-label">宽</span>
+              <span class="bbi-field-label">Rộng</span>
             </div>
             <input class="bbi-input" type="number" placeholder="832" disabled />
           </div>
           <div class="bbi-field">
             <div class="bbi-field-head">
-              <span class="bbi-field-label">高</span>
+              <span class="bbi-field-label">Cao</span>
             </div>
             <input class="bbi-input" type="number" placeholder="1216" disabled />
           </div>
         </div>
         <label class="bbi-switch-row">
-          <span class="bbi-field-label">Hires. fix(高清修复)</span>
+          <span class="bbi-field-label">Hires. fix (phóng nét)</span>
           <input v-model="hiresFix" type="checkbox" class="bbi-checkbox" disabled />
         </label>
-        <p class="bbi-field-hint">参数功能开发中,当前仅展示。</p>
+        <p class="bbi-field-hint">Các tham số đang phát triển, hiện chỉ để xem.</p>
       </Collapsible>
     </div>
   </div>

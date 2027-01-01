@@ -123,10 +123,10 @@ export function backendStatus(): BackendStatus {
     // 少了名字也不难定位:面板下拉里选中的就是这条。
     const conn = activeNaiEndpoint();
     if (!conn.url.trim()) {
-      return { ...base, configured: false, reason: '当前 NAI 接入点未填写服务地址' };
+      return { ...base, configured: false, reason: 'Điểm kết nối NAI hiện tại chưa điền địa chỉ' };
     }
     if (!conn.key.trim()) {
-      return { ...base, configured: false, reason: '当前 NAI 接入点未填写 API Key' };
+      return { ...base, configured: false, reason: 'Điểm kết nối NAI hiện tại chưa điền API Key' };
     }
     return { ...base, configured: true, reason: '' };
   }
@@ -136,7 +136,7 @@ export function backendStatus(): BackendStatus {
     const base = { backend, model: preset.name, supportsCharacters: false };
     // 同 NAI 接入点:reason 不带服务器名(用户常拿地址当名字,reason 会递给第三方)
     if (!activeComfyServer().url.trim()) {
-      return { ...base, configured: false, reason: '当前出图方案的渠道未填写地址' };
+      return { ...base, configured: false, reason: 'Kênh của phương án hiện tại chưa điền địa chỉ' };
     }
     if (preset.mode === 'simple') {
       const invalid = validateSimpleConfig(preset.simple);
@@ -144,7 +144,7 @@ export function backendStatus(): BackendStatus {
       return { ...base, configured: true, reason: '' };
     }
     if (!preset.workflow.trim()) {
-      return { ...base, configured: false, reason: '当前工作流预设未填写工作流 JSON' };
+      return { ...base, configured: false, reason: 'Preset workflow hiện tại chưa điền JSON workflow' };
     }
     return { ...base, configured: true, reason: '' };
   }
@@ -155,7 +155,7 @@ export function backendStatus(): BackendStatus {
     configured: false,
     model: '',
     supportsCharacters: false,
-    reason: '出图后端未选择,请在柏宝绘「渠道」页选择出图渠道',
+    reason: 'Chưa chọn backend tạo ảnh, hãy chọn ở trang “Kênh” của Bách Bảo Hội',
   };
 }
 
@@ -178,9 +178,9 @@ export function tagBlockReason(
   planKind: ComfyKind = activeTagKind(),
 ): string {
   const kind = imageTagKind(content);
-  if (kind === 'comic' && !content.layout) return '漫画分镜格式损坏，无法出图';
+  if (kind === 'comic' && !content.layout) return 'Dữ liệu phân cảnh truyện tranh bị hỏng, không tạo ảnh được';
   if (kind === planKind) return '';
-  return kind === 'comic' ? '这是漫画分镜，当前出图方案不是漫画方案' : '这是插画 tag，当前出图方案是漫画方案';
+  return kind === 'comic' ? 'Đây là phân cảnh truyện tranh, phương án hiện tại không phải phương án truyện tranh' : 'Đây là tag minh hoạ, phương án hiện tại là phương án truyện tranh';
 }
 
 /**
@@ -216,11 +216,11 @@ export async function generateImage(
   const status = backendStatus();
   // 兜底:卡片侧已用 configured 拦在按钮上,公开接口侧也会先报 not_configured。
   // 真漏到这里说明上游判据漂了,宁可明说也别发一个注定 401/404 的请求。
-  if (!status.configured) throw new Error(status.reason || '出图后端未配置');
+  if (!status.configured) throw new Error(status.reason || 'Chưa cấu hình backend tạo ảnh');
   // 同上兜底:卡片对类型不符的 tag 不给生成按钮
   const kind = activeTagKind();
-  if (input.comic && kind !== 'comic') throw new Error('这是漫画分镜，当前出图方案不是漫画方案');
-  if (!input.comic && kind === 'comic') throw new Error('当前出图方案是漫画方案，不能画插画 tag');
+  if (input.comic && kind !== 'comic') throw new Error('Đây là phân cảnh truyện tranh, phương án hiện tại không phải phương án truyện tranh');
+  if (!input.comic && kind === 'comic') throw new Error('Phương án hiện tại là truyện tranh, không vẽ được tag minh hoạ');
 
   const isNai = status.backend === 'nai';
   const characters = input.characters ?? [];
@@ -279,7 +279,7 @@ export async function generateImage(
       let prompt = input.prompt;
       let nl = input.nl ?? '';
       if (input.comic) {
-        if (!px) throw new Error('漫画需要在出图方案里填好横竖尺寸（分镜坐标要按实际像素换算）');
+        if (!px) throw new Error('Truyện tranh cần điền đủ kích thước ngang dọc trong phương án (toạ độ phân cảnh quy đổi theo pixel thực)');
         // 固定正面并进 summary;不清掉的话 composePositive 会把它拼在 JSON 前面,整串就不是 JSON 了
         prompt = buildMossPrompt(input.comic, width, height, conn.mode === 'simple' ? conn.simple.positive : '');
         nl = '';

@@ -216,7 +216,7 @@ export function assignFocusImages(
   const missing = slots.findIndex(slot => !slot);
   if (missing >= 0) {
     throw new Error(
-      `第 ${missing + 1} 组选段没有对应的${comic ? '漫画页' : '画面'}（要求每组恰好一${comic ? '页' : '张'}，共 ${groups.length} 组）`,
+      `Nhóm đoạn đã chọn thứ ${missing + 1} không có ${comic ? 'trang truyện tranh' : 'khung hình'} (yêu cầu mỗi nhóm đúng một ${comic ? 'trang' : 'ảnh'}, tổng cộng ${groups.length} nhóm)`,
     );
   }
   return slots.map((slot, index) => ({

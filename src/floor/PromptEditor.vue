@@ -139,18 +139,18 @@ const dirty = computed(() => {
 /** 校验:tag 必填 + 全字段禁含子标签字面量(口径与 AI 侧同一份)。 */
 const error = computed(() => {
   const next = draft.value;
-  if (!next.tag) return '画面 tag 不能为空';
+  if (!next.tag) return 'Tag khung hình không được để trống';
   const fields: Array<[string, string]> = [
-    ['画面 tag', next.tag],
-    ['自然语言', next.nl],
-    ['负面提示词', next.negative],
+    ['Tag khung hình', next.tag],
+    ['Ngôn ngữ tự nhiên', next.nl],
+    ['Prompt tiêu cực', next.negative],
   ];
   for (const character of next.characters) {
-    fields.push([`角色「${character.name}」`, `${character.name} ${character.tag} ${character.nl}`]);
+    fields.push([`Nhân vật “${character.name}”`, `${character.name} ${character.tag} ${character.nl}`]);
   }
   for (const [label, value] of fields) {
     if (value && containsTagMarkup(value)) {
-      return `${label}不能包含 <bbi_image> / <tag> / <nl> / <negative> / <characters> / <size> 标签`;
+      return `${label} không được chứa thẻ <bbi_image> / <tag> / <nl> / <negative> / <characters> / <size>`;
     }
   }
   return '';
@@ -160,7 +160,7 @@ const canApply = computed(() => !error.value && !props.busy && !props.rewriting)
 
 /** AI 重写与「应用并重新生成」不可用的原因;空 = 可用。 */
 const drawBlocked = computed(
-  () => props.blockedReason || (props.configured ? '' : '请先在柏宝绘「渠道」页完成配置'),
+  () => props.blockedReason || (props.configured ? '' : 'Hãy cấu hình ở trang “Kênh” của Bách Bảo Hội trước'),
 );
 
 /**
@@ -246,11 +246,11 @@ onBeforeUnmount(() => {
       class="bbi-modal bbi-modal-wide"
       role="dialog"
       aria-modal="true"
-      aria-label="编辑提示词"
+      aria-label="Sửa prompt"
     >
       <header class="bbi-modal-head">
-        <span class="bbi-modal-title">编辑提示词</span>
-        <button class="bbi-icon-mini" type="button" title="关闭" @click="requestClose">
+        <span class="bbi-modal-title">Sửa prompt</span>
+        <button class="bbi-icon-mini" type="button" title="Đóng" @click="requestClose">
           <Icon name="close" />
         </button>
       </header>
@@ -263,33 +263,32 @@ onBeforeUnmount(() => {
           class="bbi-btn bbi-btn-sm"
           type="button"
           :disabled="busy || !!drawBlocked"
-          :title="drawBlocked || '让 AI 重读本楼正文，把这一张的提示词重写一遍'"
+          :title="drawBlocked || 'Để AI đọc lại nội dung tầng này và viết lại prompt của ảnh này'"
           @click="rewrite"
         >
-          <Icon name="sparkles" /> AI 重写提示词
+          <Icon name="sparkles" /> AI viết lại prompt
         </button>
         <template v-else>
           <span class="bbi-rewrite-busy">
             <span class="bbi-rewrite-spin" />
-            AI 正在重写提示词…
+            AI đang viết lại prompt…
           </span>
           <button class="bbi-btn bbi-btn-sm" type="button" @click="emit('cancel-rewrite')">
-            取消重写
+            Huỷ viết lại
           </button>
         </template>
       </div>
       <p v-if="rewriting" class="bbi-editor-note">
-        重写完成后会直接保存并按新提示词出图，结果填回下面的输入框。
-        现在关掉这个窗口也不会中断，回头再打开还能看到进度。
+        Viết xong sẽ lưu ngay, tạo ảnh theo prompt mới và điền kết quả vào các ô bên dưới. Đóng cửa sổ này bây giờ cũng không bị gián đoạn, mở lại vẫn thấy tiến độ.
       </p>
       <!-- 已落盘却没关窗:下面的输入框与「用户自己打了一半」长得一样,不说清哪份已生效,
            用户会以为还得再点一次「应用」(或反过来以为草稿也存了)。 -->
       <p v-else-if="rewritten" class="bbi-editor-note">
-        AI 重写完成，新提示词已保存并开始出图，下面填的就是它。还想再调整就直接改，改完点「应用」。
+        AI đã viết lại xong, prompt mới đã lưu và bắt đầu tạo ảnh; nội dung bên dưới chính là nó. Muốn chỉnh thêm thì sửa trực tiếp rồi bấm “Áp dụng”.
       </p>
 
       <div class="bbi-modal-field">
-        <span class="bbi-modal-label">画面 tag(danbooru 短 tag,逗号分隔)</span>
+        <span class="bbi-modal-label">Tag khung hình (tag danbooru ngắn, cách nhau bằng dấu phẩy)</span>
         <BbiTextarea
           v-model="tag"
           class="bbi-prompt-area"
@@ -301,7 +300,7 @@ onBeforeUnmount(() => {
       </div>
 
       <div class="bbi-modal-field">
-        <span class="bbi-modal-label">自然语言(可留空;部分后端/模型用得到)</span>
+        <span class="bbi-modal-label">Ngôn ngữ tự nhiên (để trống được; một số backend/model dùng)</span>
         <BbiTextarea
           v-model="nl"
           class="bbi-prompt-area"
@@ -312,7 +311,7 @@ onBeforeUnmount(() => {
       </div>
 
       <div class="bbi-modal-field">
-        <span class="bbi-modal-label">本画面负面提示词(可留空;与渠道级负面词叠加)</span>
+        <span class="bbi-modal-label">Prompt tiêu cực riêng của ảnh này (để trống được; cộng thêm vào từ tiêu cực cấp kênh)</span>
         <BbiTextarea
           v-model="negative"
           class="bbi-prompt-area"
@@ -324,8 +323,8 @@ onBeforeUnmount(() => {
       </div>
 
       <div class="bbi-modal-field">
-        <span class="bbi-modal-label">画幅方向(具体像素在「渠道」页配置)</span>
-        <div class="bbi-segmented" role="tablist" aria-label="画幅方向">
+        <span class="bbi-modal-label">Hướng khung (số pixel cụ thể đặt ở trang “Kênh”)</span>
+        <div class="bbi-segmented" role="tablist" aria-label="Hướng khung">
           <button
             class="bbi-seg"
             :class="{ 'is-on': (lockedSize ?? size) === 'portrait' }"
@@ -335,7 +334,7 @@ onBeforeUnmount(() => {
             :disabled="!!lockedSize"
             @click="size = 'portrait'"
           >
-            竖屏
+            Dọc
           </button>
           <button
             class="bbi-seg"
@@ -346,76 +345,74 @@ onBeforeUnmount(() => {
             :disabled="!!lockedSize"
             @click="size = 'landscape'"
           >
-            横屏
+            Ngang
           </button>
         </div>
         <span v-if="lockedSize" class="bbi-field-hint">
-          当前渠道已锁定{{ lockedSize === 'portrait' ? '竖屏' : '横屏' }},出图一律按此方向;
-          想按每张图各自的方向出,到「渠道」页尺寸旁改回「自动」。
+          Kênh hiện tại đã khoá {{ lockedSize === 'portrait' ? 'Dọc' : 'Ngang' }}, mọi ảnh đều theo hướng này; muốn mỗi ảnh theo hướng riêng thì vào trang “Kênh”, đổi lại thành “Tự động” ở cạnh kích thước.
         </span>
       </div>
 
       <div class="bbi-modal-field">
         <span class="bbi-modal-label">
-          角色提示词(多角色;仅 NAI 后端发送)
+          Prompt nhân vật (nhiều nhân vật; chỉ backend NAI gửi đi)
         </span>
         <div v-for="(character, index) in characters" :key="index" class="bbi-char-row">
           <input
             v-model="character.name"
             class="bbi-input bbi-char-name"
             type="text"
-            placeholder="角色名"
+            placeholder="Tên nhân vật"
           />
           <input
             v-model="character.tag"
             class="bbi-input bbi-char-tag"
             type="text"
-            placeholder="tag(如 girl, black hair)"
+            placeholder="tag (ví dụ girl, black hair)"
           />
           <input
             v-model="character.nl"
             class="bbi-input bbi-char-nl"
             type="text"
-            placeholder="自然语言(可空)"
+            placeholder="Ngôn ngữ tự nhiên (có thể trống)"
           />
           <button
             class="bbi-icon-mini"
             type="button"
-            title="删除这个角色"
+            title="Xoá nhân vật này"
             @click="removeCharacter(index)"
           >
             <Icon name="trash" />
           </button>
         </div>
         <button class="bbi-btn bbi-btn-sm bbi-char-add" type="button" @click="addCharacter">
-          <Icon name="plus" /> 添加角色
+          <Icon name="plus" /> Thêm nhân vật
         </button>
-        <span class="bbi-field-hint">角色名与 tag 都填了才会生效,留空的行保存时自动丢弃。</span>
+        <span class="bbi-field-hint">Phải điền cả tên nhân vật và tag mới có hiệu lực, dòng để trống sẽ tự bỏ khi lưu.</span>
       </div>
 
       <!-- 改提示词会换 promptHash 桶,而 stale 态只显示最新一张、翻页器不出现。
            这是既有存储设计,但手动改提示词会让它从边角情况变成日常,故明确告知。 -->
       <p v-if="historyCount > 1" class="bbi-editor-note">
-        当前提示词下已有 {{ historyCount }} 张图。修改后只显示最新一张(图片没有被删除,
-        把提示词改回原样即可全部找回)。
+        Prompt hiện tại đã có {{ historyCount }} ảnh. Sau khi sửa chỉ hiện ảnh mới nhất (ảnh không bị xoá, sửa prompt về như cũ là tìm lại được hết).
       </p>
 
       <p v-if="error" class="bbi-editor-error">{{ error }}</p>
 
       <footer class="bbi-modal-foot">
         <span class="bbi-modal-foot-spacer"></span>
-        <button class="bbi-btn" type="button" :disabled="busy" @click="requestClose">取消</button>
+        <button class="bbi-btn" type="button" :disabled="busy" @click="requestClose">Huỷ</button>
         <button class="bbi-btn" type="button" :disabled="!canApply" @click="apply(false)">
-          应用
+          Áp dụng
         </button>
         <button
           class="bbi-btn bbi-btn-primary"
           type="button"
           :disabled="!canApply || !!drawBlocked"
-          :title="drawBlocked || '保存提示词并立即出图'"
+          :title="drawBlocked || 'Lưu prompt và tạo ảnh ngay'"
           @click="apply(true)"
         >
-          <Icon name="palette" /> 应用并重新生成
+          <Icon name="palette" /> Áp dụng và tạo lại
         </button>
       </footer>
     </div>

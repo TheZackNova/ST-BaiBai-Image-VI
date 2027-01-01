@@ -159,10 +159,10 @@ export function parseWorkflowBindings(raw: string): WorkflowBinding[] {
     }
   }
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-    throw new Error('AI 没有返回可解析的工作流定位 JSON');
+    throw new Error('AI không trả về JSON định vị workflow đọc được');
   }
   const bindings = (parsed as Record<string, unknown>).bindings;
-  if (!Array.isArray(bindings)) throw new Error('AI 返回结果缺少 bindings 数组');
+  if (!Array.isArray(bindings)) throw new Error('Kết quả AI trả về thiếu mảng bindings');
 
   const byPath = new Map<string, WorkflowBinding>();
   for (const item of bindings) {
@@ -198,7 +198,7 @@ export function parseWorkflowBindings(raw: string): WorkflowBinding[] {
       });
       continue;
     }
-    throw new Error(`AI 为节点 ${node}.${input} 返回了互相冲突的用途`);
+    throw new Error(`AI trả về công dụng xung đột cho node ${node}.${input}`);
   }
   return [...byPath.values()];
 }
@@ -222,7 +222,7 @@ function fixedText(value: string, keep: string[], binding: WorkflowBinding): str
   const available = new Map(fragments.map(fragment => [fragment.id, fragment.text]));
   const unknown = keep.filter(id => !available.has(id));
   if (unknown.length) {
-    throw new Error(`AI 为节点 ${binding.node}.${binding.input} 返回了不存在的片段：${unknown.join('、')}`);
+    throw new Error(`Node ${binding.node}.${binding.input} do AI trả về chứa đoạn không tồn tại: ${unknown.join(', ')}`);
   }
   return fragments
     .filter(fragment => keep.includes(fragment.id))
@@ -244,18 +244,18 @@ function renderTextBinding(value: string, binding: WorkflowBinding): string {
 function editableInput(workflow: ComfyWorkflow, binding: WorkflowBinding): string | number {
   const node = workflow[binding.node];
   if (!node || typeof node !== 'object' || Array.isArray(node)) {
-    throw new Error(`AI 返回的节点 ${binding.node} 不存在`);
+    throw new Error(`Node AI trả về ${binding.node} không tồn tại`);
   }
   const inputs = node.inputs;
   if (!inputs || typeof inputs !== 'object' || Array.isArray(inputs)) {
-    throw new Error(`节点 ${binding.node} 没有可编辑的 inputs`);
+    throw new Error(`Node ${binding.node} không có inputs sửa được`);
   }
   if (!Object.hasOwn(inputs, binding.input)) {
-    throw new Error(`节点 ${binding.node} 不存在输入 ${binding.input}`);
+    throw new Error(`Node ${binding.node} không tồn tại input ${binding.input}`);
   }
   const value = (inputs as Record<string, unknown>)[binding.input];
   if (typeof value !== 'string' && typeof value !== 'number') {
-    throw new Error(`节点 ${binding.node}.${binding.input} 不是可直接替换的文本或数字输入`);
+    throw new Error(`Node ${binding.node}.${binding.input} không phải input chữ hoặc số thay trực tiếp được`);
   }
   return value;
 }
@@ -284,11 +284,11 @@ export function applyWorkflowBindings(template: string, bindings: WorkflowBindin
   }
 
   if (!hasPositive && !getWorkflowPlaceholders(template).includes('prompt')) {
-    throw new Error('AI 没有找到正向提示词输入');
+    throw new Error('AI không tìm thấy input cho prompt tích cực');
   }
   const rendered = JSON.stringify(workflow, null, 2);
   if (!getWorkflowPlaceholders(rendered).includes('prompt')) {
-    throw new Error('自动配置后的工作流仍缺少 %prompt%');
+    throw new Error('Workflow sau khi tự cấu hình vẫn thiếu %prompt%');
   }
   return { workflow: rendered, changes, nlMode, hasNegative };
 }
@@ -307,7 +307,7 @@ export async function configureWorkflowWithAi(
   ];
   const channel = getTagGenChannel();
   const raw = channel
-    ? await requestCompletion(channel, messages, { signal, source: 'ComfyUI 工作流配置' })
-    : await requestViaMainApi(messages, { signal, source: 'ComfyUI 工作流配置' });
+    ? await requestCompletion(channel, messages, { signal, source: 'Cấu hình workflow ComfyUI' })
+    : await requestViaMainApi(messages, { signal, source: 'Cấu hình workflow ComfyUI' });
   return applyWorkflowBindings(template, parseWorkflowBindings(raw));
 }

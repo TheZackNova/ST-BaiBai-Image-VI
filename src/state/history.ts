@@ -87,7 +87,7 @@ export interface ImageRecord extends BaseRecord {
 export type HistoryRecord = LlmRecord | ImageRecord;
 
 /** 跟随主 API 时的渠道名占位。 */
-export const FOLLOW_MAIN_API = '跟随主 API';
+export const FOLLOW_MAIN_API = 'Theo API chính';
 
 /**
  * 全部记录,**新的在前**(页面直接 v-for,不用每次 reverse)。
@@ -110,7 +110,7 @@ export function truncate(text: string): string {
   const omitted = text.length - MAX_CONTENT;
   return (
     `${text.slice(0, headLen)}` +
-    `\n…(中间已截断 ${omitted} 字符，原长 ${text.length} 字符)…\n` +
+    `\n…(đã cắt đoạn giữa ${omitted} ký tự, độ dài gốc ${text.length} ký tự)…\n` +
     `${text.slice(text.length - tailLen)}`
   );
 }
@@ -325,7 +325,7 @@ export function safeHistory<T>(fn: () => T): T | null {
   try {
     return fn();
   } catch (e) {
-    console.debug('[柏宝绘] 请求历史记录失败(已忽略)', e);
+    console.debug('[Bách Bảo Hội] Ghi lịch sử yêu cầu thất bại (đã bỏ qua)', e);
     return null;
   }
 }

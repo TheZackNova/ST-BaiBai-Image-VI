@@ -259,9 +259,7 @@ onBeforeUnmount(() => closeMenu());
   min-width: 0;
 }
 .bbi-select-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: break-word;
 }
 .bbi-select-caret {
   flex: none;

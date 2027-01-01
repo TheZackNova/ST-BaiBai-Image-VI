@@ -195,7 +195,7 @@ describe('resolveActivePreciseRefs', () => {
     });
     expect(on.map(r => r.id)).toEqual(['card_avatar:adele.png', 'c1']);
     expect(on[0]).toMatchObject({
-      name: '阿黛尔 封面',
+      name: '阿黛尔 - ảnh bìa',
       dataPath: 'avatar:adele.png',
       refType: 'character&style',
       preferSameOutfit: true,

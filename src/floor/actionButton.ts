@@ -44,12 +44,12 @@ async function onActivate(button: HTMLElement): Promise<void> {
   const message = Number.isInteger(floor) ? context?.chat?.[floor] : undefined;
   // 点了必须有下文:静默 return 在用户那里就是「按钮点了没反应」,连日志都没有
   if (!context || !message) {
-    console.warn('[柏宝绘] 楼层按钮找不到对应消息', { mesid: button.closest('.mes')?.getAttribute('mesid') });
-    toastr.warning('找不到这一楼的消息，请刷新页面后重试', '柏宝绘');
+    console.warn('[Bách Bảo Hội] Nút ở tầng không tìm thấy tin nhắn tương ứng', { mesid: button.closest('.mes')?.getAttribute('mesid') });
+    toastr.warning('Không tìm thấy tin nhắn của tầng này, hãy tải lại trang rồi thử lại', 'Bách Bảo Hội');
     return;
   }
   if (!settings.enabled) {
-    toastr.warning('柏宝绘已停用，请先在插件设置里开启', '柏宝绘');
+    toastr.warning('Bách Bảo Hội đang tắt, hãy bật trong cài đặt plugin trước', 'Bách Bảo Hội');
     return;
   }
 
@@ -70,7 +70,7 @@ function createButton(): HTMLDivElement {
   const button = document.createElement('div');
   // mes_button 与 .extraMesButtons 里的 ST 原生扩展按钮同类(menu_button 是通用菜单按钮,样式不同)
   button.className = `mes_button fa-solid ${ICON_CLASS} ${BUTTON_CLASS}`;
-  button.title = '生成生图 tag（可选段落；不选则整楼由 AI 自选）';
+  button.title = 'Tạo tag ảnh (có thể chọn đoạn; không chọn thì AI tự chọn trong cả tầng)';
   button.setAttribute('role', 'button');
   button.setAttribute('tabindex', '0');
 

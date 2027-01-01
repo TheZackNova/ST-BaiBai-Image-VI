@@ -39,16 +39,16 @@ describe('formatGenerationMeta', () => {
       }),
     );
 
-    expect(text).toContain('画师串: 厚涂 · artist:wlop, artist:foo');
+    expect(text).toContain('Chuỗi họa sĩ: 厚涂 · artist:wlop, artist:foo');
     // 质量词与解析后的负面不在 tag 文本里，单独成行
-    expect(text).toContain('质量词: masterpiece, best quality');
-    expect(text).toContain('负面: lowres');
+    expect(text).toContain('Từ chất lượng: masterpiece, best quality');
+    expect(text).toContain('Tiêu cực: lowres');
     // 配置强度是主值，归一化后的实际值以括号标注
-    expect(text).toContain('参考A(风景) ×0.8(实际 ×0.571)');
-    expect(text).toContain('参考B ×0.6(实际 ×0.429)');
-    expect(text).toContain('模型: nai-diffusion-4-5-full');
-    expect(text).toContain('尺寸: 832×1216');
-    expect(text).toContain('采样: k_euler · 28 步 · CFG 5 · CFG-Rescale 0.2 · 噪声表 karras · Variety Boost');
+    expect(text).toContain('参考A(风景) ×0.8(thực tế ×0.571)');
+    expect(text).toContain('参考B ×0.6(thực tế ×0.429)');
+    expect(text).toContain('Model: nai-diffusion-4-5-full');
+    expect(text).toContain('Kích thước: 832×1216');
+    expect(text).toContain('Lấy mẫu: k_euler · 28 bước · CFG 5 · CFG-Rescale 0.2 · Bảng nhiễu karras · Variety Boost');
   });
 
   it('omits the normalized marker when configured and effective strengths match', () => {
@@ -80,16 +80,16 @@ describe('formatGenerationMeta', () => {
         },
       }),
     );
-    expect(text).toContain('模型: Pony 预设');
-    expect(text).toContain('模板 checkpoint');
-    expect(text).toContain('底模 pony.safetensors');
+    expect(text).toContain('Model: Pony 预设');
+    expect(text).toContain('Mẫu checkpoint');
+    expect(text).toContain('Model nền pony.safetensors');
     expect(text).toContain('LoRA detail×0.7、style×1');
-    expect(text).toContain('euler_ancestral/normal · 30 步 · CFG 7');
+    expect(text).toContain('euler_ancestral/normal · 30 bước · CFG 7');
   });
 
   it('does not invent lines when there is no extra info', () => {
     const text = formatGenerationMeta(meta({ model: 'nai-diffusion-3', negative: '' }));
-    expect(text).toBe('模型: nai-diffusion-3\n尺寸: 832×1216');
+    expect(text).toBe('Model: nai-diffusion-3\nKích thước: 832×1216');
   });
 
   it('renders preciseRefs snapshots with caption labels, strength and optional fidelity', () => {
@@ -102,6 +102,6 @@ describe('formatGenerationMeta', () => {
         ],
       }),
     );
-    expect(text).toContain('精准参考: 阿黛尔[角色(保留服装)] ×1.5、水彩风[画风] ×0.8·忠实 0.6');
+    expect(text).toContain('Tham chiếu chính xác: 阿黛尔[Nhân vật (giữ trang phục)] ×1.5, 水彩风[Phong cách] ×0.8· độ trung thực 0.6');
   });
 });

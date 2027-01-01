@@ -46,21 +46,21 @@ function oneLine(value: unknown): string {
 
 function clean(value: unknown, where: string): string {
   const text = oneLine(value);
-  if (text && FORBIDDEN_SUBTAG.test(text)) throw new Error(`${where} 不得包含 bbi_image 系标签`);
+  if (text && FORBIDDEN_SUBTAG.test(text)) throw new Error(`${where} không được chứa thẻ thuộc hệ bbi_image`);
   return text;
 }
 
 function parseBBox(value: unknown, where: string): ComicBBox {
-  if (!Array.isArray(value) || value.length !== 4) throw new Error(`${where}.bbox 必须是 4 个数 [y0, x0, y1, x1]`);
+  if (!Array.isArray(value) || value.length !== 4) throw new Error(`${where}.bbox phải gồm 4 số [y0, x0, y1, x1]`);
   const nums = value.map(v => (typeof v === 'number' ? v : Number(v)));
-  if (nums.some(n => !Number.isFinite(n))) throw new Error(`${where}.bbox 含非数字`);
+  if (nums.some(n => !Number.isFinite(n))) throw new Error(`${where}.bbox chứa giá trị không phải số`);
   const [a, b, c, d] = nums.map(n => Math.min(1000, Math.max(0, Math.round(n))));
   // 起止写反不算错(模型偶尔按 x 在前或倒序写),排好序;塌成一条线才是真坏
   const y0 = Math.min(a, c);
   const y1 = Math.max(a, c);
   const x0 = Math.min(b, d);
   const x1 = Math.max(b, d);
-  if (y0 === y1 || x0 === x1) throw new Error(`${where}.bbox 面积为 0`);
+  if (y0 === y1 || x0 === x1) throw new Error(`${where}.bbox có diện tích bằng 0`);
   return [y0, x0, y1, x1];
 }
 
@@ -71,7 +71,7 @@ function parseBBox(value: unknown, where: string): ComicBBox {
  * 读写两侧口径一致,写进正文的东西一定读得回来。**不设格数上限**——一页画几格由 AI 按内容定。
  */
 export function validateComicLayout(raw: unknown, where = 'layout'): ComicLayout {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error(`${where} 必须是对象`);
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error(`${where} phải là một object`);
   const source = raw as Record<string, unknown>;
   // 容忍 MOSS 原生形态 {"summary":{"caption":…}}:模型照着笔记写的也认
   const summaryRaw =
@@ -79,25 +79,25 @@ export function validateComicLayout(raw: unknown, where = 'layout'): ComicLayout
       ? (source.summary as Record<string, unknown>).caption
       : source.summary;
   const summary = clean(summaryRaw, `${where}.summary`);
-  if (!summary) throw new Error(`${where}.summary 不能为空`);
+  if (!summary) throw new Error(`${where}.summary không được để trống`);
   const itemsRaw = source.items ?? [];
-  if (!Array.isArray(itemsRaw)) throw new Error(`${where}.items 必须是数组`);
+  if (!Array.isArray(itemsRaw)) throw new Error(`${where}.items phải là mảng`);
   const items: ComicItem[] = itemsRaw.map((value, index) => {
     const at = `${where}.items[${index}]`;
-    if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(`${at} 必须是对象`);
+    if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(`${at} phải là một object`);
     const o = value as Record<string, unknown>;
     const label = oneLine(o.label).toLowerCase();
     if (!(COMIC_ITEM_LABELS as readonly string[]).includes(label)) {
-      throw new Error(`${at}.label 只能是 character / object / text`);
+      throw new Error(`${at}.label chỉ được là character / object / text`);
     }
     const bbox = parseBBox(o.bbox, at);
     if (label === 'text') {
       const text = clean(o.text, `${at}.text`);
-      if (!text) throw new Error(`${at}.text 不能为空`);
+      if (!text) throw new Error(`${at}.text không được để trống`);
       return { label, caption: clean(o.caption, `${at}.caption`) || 'speech bubble', text, bbox };
     }
     const caption = clean(o.caption, `${at}.caption`);
-    if (!caption) throw new Error(`${at}.caption 不能为空`);
+    if (!caption) throw new Error(`${at}.caption không được để trống`);
     const name = label === 'character' ? clean(o.name, `${at}.name`) : '';
     return name
       ? { label: label as ComicItemLabel, name, caption, bbox }

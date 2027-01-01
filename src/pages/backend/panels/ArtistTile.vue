@@ -45,7 +45,7 @@ const gist = computed(() => artistPromptGist(props.preset.prompt));
         loading="lazy"
         decoding="async"
       />
-      <span v-else class="at-gist" :class="{ 'is-empty': !gist }">{{ gist || '(空)' }}</span>
+      <span v-else class="at-gist" :class="{ 'is-empty': !gist }">{{ gist || '(trống)' }}</span>
       <span v-if="checked !== undefined" class="at-box" :class="{ 'is-on': checked }" aria-hidden="true">
         <Icon v-if="checked" name="check" :size="11" />
       </span>
@@ -54,8 +54,8 @@ const gist = computed(() => artistPromptGist(props.preset.prompt));
       </span>
     </span>
     <span class="at-name">
-      <span class="at-name-text">{{ preset.name || '未命名画师串' }}</span>
-      <span v-if="builtin" class="at-builtin">内置</span>
+      <span class="at-name-text">{{ preset.name || 'Chuỗi họa sĩ chưa đặt tên' }}</span>
+      <span v-if="builtin" class="at-builtin">Có sẵn</span>
     </span>
   </button>
 </template>
@@ -177,11 +177,9 @@ const gist = computed(() => artistPromptGist(props.preset.prompt));
 }
 .at-name-text {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   font-size: 12.5px;
   font-weight: 600;
+  overflow-wrap: break-word;
 }
 .at.is-on .at-name-text {
   color: var(--bbi-accent);

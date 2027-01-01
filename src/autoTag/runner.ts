@@ -105,7 +105,7 @@ function abort(
   payload: Record<string, unknown> = {},
 ): void {
   diagnostic('runForFloor:skip', { floor, reason, ...payload });
-  if (manual) toastr.warning(hint, '柏宝绘');
+  if (manual) toastr.warning(hint, 'Bách Bảo Hội');
 }
 
 function activeSwipeId(message: STMessage): number | null {
@@ -149,19 +149,19 @@ interface RunOptions {
 
 /** 放弃写入的用户可读原因。文本变化已不在其中——那是正常情况,会 rebase 后照常写入。 */
 const ABANDON_REASON: Partial<Record<ApplyMessageResult, string>> = {
-  'chat-changed': '已切换聊天，本次没有写入生图 tag',
-  'floor-changed': '该楼层已被删除或替换，本次没有写入生图 tag',
-  'swipe-changed': '已切换 swipe，本次没有写入生图 tag',
-  'build-failed': '楼层正文已被大幅改写或已存在生图 tag，本次没有写入',
-  unavailable: '当前聊天不可写入，本次没有写入生图 tag',
+  'chat-changed': 'Đã chuyển sang chat khác, lần này không ghi tag tạo ảnh',
+  'floor-changed': 'Tầng này đã bị xoá hoặc thay thế, lần này không ghi tag tạo ảnh',
+  'swipe-changed': 'Đã chuyển swipe, lần này không ghi tag tạo ảnh',
+  'build-failed': 'Nội dung tầng đã bị sửa nhiều hoặc đã có tag tạo ảnh, lần này không ghi',
+  unavailable: 'Chat hiện tại không ghi được, lần này không ghi tag tạo ảnh',
 };
 
 /** 重定位结果的一行摘要;全部原位命中时返回空串(无需记日志)。 */
 function describeRebase(report: RebaseReport): string {
   if (!report.remapped && !report.drifted) return '';
-  const parts = [`原位 ${report.anchored}`];
-  if (report.remapped) parts.push(`跟随改写句 ${report.remapped}`);
-  if (report.drifted) parts.push(`顺延到上一段 ${report.drifted}`);
+  const parts = [`Đúng chỗ ${report.anchored}`];
+  if (report.remapped) parts.push(`Bám theo câu đã sửa ${report.remapped}`);
+  if (report.drifted) parts.push(`Dời lên đoạn trước ${report.drifted}`);
   return parts.join(' · ');
 }
 
@@ -237,11 +237,11 @@ async function runForFloor(floor: number, opts: RunOptions = {}): Promise<void> 
     autoTagEnabled: settings.autoTag.enabled,
   });
   if (!context) {
-    abort(floor, 'missing-context', opts.manual, 'SillyTavern 还没就绪，请稍后重试');
+    abort(floor, 'missing-context', opts.manual, 'SillyTavern chưa sẵn sàng, hãy thử lại sau');
     return;
   }
   if (!settings.enabled) {
-    abort(floor, 'extension-disabled', opts.manual, '柏宝绘已停用，请先在插件设置里开启');
+    abort(floor, 'extension-disabled', opts.manual, 'Bách Bảo Hội đang tắt, hãy bật trong cài đặt plugin trước');
     return;
   }
   if (!opts.manual && !settings.autoTag.enabled) {
@@ -251,7 +251,7 @@ async function runForFloor(floor: number, opts: RunOptions = {}): Promise<void> 
   // 排除角色闸门(与柏宝书同名单):该角色名所在聊天的自动 tag 全流程停用,
   // 手动按钮也在 actionButton 层撤掉,这里做兜底(手动触发时给反馈)。
   if (isCurrentChatExcluded()) {
-    abort(floor, 'chat-excluded', opts.manual, '该角色已被排除，不生成生图 tag');
+    abort(floor, 'chat-excluded', opts.manual, 'Nhân vật này đã bị loại trừ, không tạo tag ảnh');
     return;
   }
   const message = context.chat[floor];
@@ -265,7 +265,7 @@ async function runForFloor(floor: number, opts: RunOptions = {}): Promise<void> 
     : null;
   // 与楼层按钮同一个谓词(st/context.ts):被 /hide 隐藏的普通楼算剧情楼,照样能跑
   if (!isAiStoryMessage(message)) {
-    abort(floor, 'not-ai-story-message', opts.manual, '这一楼不是可插图的剧情楼层（用户楼 / ST 系统楼）', {
+    abort(floor, 'not-ai-story-message', opts.manual, 'Tầng này không phải tầng cốt truyện chèn ảnh được (tầng user / tầng hệ thống của ST)', {
       message: messageDiagnostic,
     });
     return;
@@ -280,7 +280,7 @@ async function runForFloor(floor: number, opts: RunOptions = {}): Promise<void> 
       floor,
       'slot-missing',
       true,
-      `第 ${slot.seq + 1} 张图片的提示词已不存在（可能已换 swipe 或被编辑），本次没有重写`,
+      `Prompt của ảnh thứ ${slot.seq + 1} không còn tồn tại (có thể đã đổi swipe hoặc bị sửa), lần này không viết lại`,
     );
     return;
   }
@@ -291,13 +291,13 @@ async function runForFloor(floor: number, opts: RunOptions = {}): Promise<void> 
     slotRawTag !== undefined &&
     (autoTagProfile().comic || imageTagKind(parseImageTagContent(slotRawTag)) === 'comic')
   ) {
-    abort(floor, 'slot-comic', true, '漫画只支持整楼重新生成，不能单独重写某一页');
+    abort(floor, 'slot-comic', true, 'Truyện tranh chỉ hỗ trợ tạo lại cả tầng, không viết lại riêng một trang được');
     return;
   }
   const focus = opts.focus;
   // 选段的行号是对着弹窗打开那一刻的正文算的;正文变过就不可信了,让用户重选,不猜
   if (focus?.snapshot !== undefined && focus.snapshot !== rawSource) {
-    abort(floor, 'focus-stale', true, '选段之后本楼正文有变动，请重新打开选段窗口再选');
+    abort(floor, 'focus-stale', true, 'Nội dung tầng đã thay đổi sau khi chọn đoạn, hãy mở lại cửa sổ chọn đoạn');
     return;
   }
   // 探测口径与按钮层同源(imageTagRegex.hasImageTagTrace):两侧漂移过一次——
@@ -308,9 +308,9 @@ async function runForFloor(floor: number, opts: RunOptions = {}): Promise<void> 
       floor,
       'already-has-image-tag',
       opts.manual,
-      '本楼已有生图 tag，没有确认重新生成，本次未改动',
+      'Tầng này đã có tag tạo ảnh và chưa xác nhận tạo lại, lần này không thay đổi gì',
     );
-    if (!opts.manual) console.debug(`[柏宝绘] 第 ${floor} 楼已经含有 bbi_image tag，跳过自动分析`);
+    if (!opts.manual) console.debug(`[Bách Bảo Hội] Tầng ${floor} đã có tag bbi_image, bỏ qua phân tích tự động`);
     return;
   }
   // replace / slot:分析都基于剔除旧 tag 后的正文。写回时 replace 让旧 tag 随之消失,
@@ -318,7 +318,7 @@ async function runForFloor(floor: number, opts: RunOptions = {}): Promise<void> 
   // focus 不剔除:旧 tag 在段落口径里整块遮掉(focusStripTags),sourceLine 仍是原文物理行。
   const source = opts.replace || slot ? stripImageTags(rawSource) : rawSource;
   if (!source.trim()) {
-    abort(floor, 'empty-source', opts.manual, '本楼正文是空的（或只剩生图 tag），没有可分析的内容');
+    abort(floor, 'empty-source', opts.manual, 'Nội dung tầng này rỗng (hoặc chỉ còn tag tạo ảnh), không có gì để phân tích');
     return;
   }
   const targetStripTags = focus
@@ -330,7 +330,7 @@ async function runForFloor(floor: number, opts: RunOptions = {}): Promise<void> 
       floor,
       'no-target-segments',
       opts.manual,
-      '本楼正文清洗后没剩下叙事内容（可能被「剔除标签」名单或思维链/注释规则全删了），没有可分析的段落',
+      'Sau khi làm sạch, tầng này không còn nội dung tường thuật (có thể đã bị danh sách “thẻ cần loại” hoặc quy tắc chuỗi suy luận/chú thích xoá hết), không có đoạn nào để phân tích',
       { sourceLength: source.length },
     );
     return;
@@ -343,14 +343,14 @@ async function runForFloor(floor: number, opts: RunOptions = {}): Promise<void> 
       floor,
       'focus-invalid',
       true,
-      focusGroups ? '没有选中任何段落' : '选中的段落在本楼正文里已找不到，请重新打开选段窗口再选',
+      focusGroups ? 'Chưa chọn đoạn nào' : 'Không còn tìm thấy đoạn đã chọn trong tầng này, hãy mở lại cửa sổ chọn đoạn',
     );
     return;
   }
 
   const chatId = context.getCurrentChatId?.() ?? '';
   if (!chatId) {
-    abort(floor, 'missing-chat-id', opts.manual, '当前没有打开的聊天，本次没有生成生图 tag');
+    abort(floor, 'missing-chat-id', opts.manual, 'Hiện không mở chat nào, lần này không tạo tag ảnh');
     return;
   }
   const swipeId = activeSwipeId(message);
@@ -410,7 +410,7 @@ async function runForFloor(floor: number, opts: RunOptions = {}): Promise<void> 
     // 开跑时快照生成方式与指定预设;已删除的指定预设自动回退独立模式,不让生成卡死。
     const selection = resolveTagGenSelection();
     if (selection.removedPreset) {
-      toastr.warning(`指定预设「${selection.removedPreset}」已不存在，已切换为独立组装模式`, '柏宝绘');
+      toastr.warning(`Preset chỉ định “${selection.removedPreset}” không còn tồn tại, đã chuyển sang chế độ tự ghép prompt`, 'Bách Bảo Hội');
     }
     const tagGenMode = selection.mode;
     const usePreset = tagGenMode !== 'independent';
@@ -473,18 +473,18 @@ async function runForFloor(floor: number, opts: RunOptions = {}): Promise<void> 
             profile.nl &&
             candidate.changes.some(change => change.field === 'new' && !change.nl?.trim())
           ) {
-            throw new Error('NAI 4.5/V5 建档必须附带 nl 外貌描述');
+            throw new Error('Lập hồ sơ cho NAI 4.5/V5 phải kèm mô tả ngoại hình nl');
           }
           parsed.plan = candidate;
         };
         // 有重试时给 source 带上第几次,历史里两条记录一眼看出是重试关系
         const source = slot
-          ? `重写提示词(第 ${floor} 楼 · 第 ${slot.seq + 1} 张${retries > 0 ? ` · 第 ${attempt + 1} 次` : ''})`
+          ? `Viết lại prompt (tầng ${floor} · ảnh thứ ${slot.seq + 1} ${retries > 0 ? ` · lần thử thứ ${attempt + 1}` : ''})`
           : focusGroups
-            ? `选段 tag(第 ${floor} 楼 · ${focusGroups.length} 组${retries > 0 ? ` · 第 ${attempt + 1} 次` : ''})`
+            ? `Tag theo đoạn chọn (tầng ${floor} · ${focusGroups.length} nhóm${retries > 0 ? ` · lần thử thứ ${attempt + 1}` : ''})`
           : retries > 0
-            ? `自动 tag(第 ${floor} 楼 · 第 ${attempt + 1} 次)`
-            : `自动 tag(第 ${floor} 楼)`;
+            ? `Tag tự động (tầng ${floor} · lần thứ ${attempt + 1})`
+            : `Tag tự động (tầng ${floor})`;
         if (usePreset) {
           await requestViaPreset(messages, {
             signal: controller.signal,
@@ -518,15 +518,15 @@ async function runForFloor(floor: number, opts: RunOptions = {}): Promise<void> 
           return;
         }
         lastError = error instanceof Error ? error.message : String(error);
-        console.warn(`[柏宝绘] 第 ${floor} 楼第 ${attempt + 1}/${retries + 1} 次生成 tag 失败`, error);
+        console.warn(`[Bách Bảo Hội] Tầng ${floor} - lần thứ ${attempt + 1}/${retries + 1} tạo tag thất bại`, error);
       }
     }
     if (!plan) {
       // 重试耗尽:允许同一正文在后续重新渲染后再试
       processed.delete(identity);
       toastr.error(
-        `${lastError}${retries > 0 ? `(已自动重试 ${retries} 次)` : ''}`,
-        '柏宝绘自动 tag 失败',
+        `${lastError}${retries > 0 ? `(đã tự thử lại ${retries})` : ''}`,
+        'Bách Bảo Hội: tag tự động thất bại',
       );
       return;
     }
@@ -611,20 +611,20 @@ async function runForFloor(floor: number, opts: RunOptions = {}): Promise<void> 
     if (unknownNames.size) {
       // 模型认为这是角色、却没给它建档 —— 该角色在图里将完全没有外貌。
       // 这是漏建档唯一的确定性信号,藏进控制台等于没有,必须让用户看见。
-      const names = [...unknownNames].join('、');
-      console.warn('[柏宝绘] AI 引用了库里没有的角色占位符,已剥除:', names);
-      toastr.warning(`角色「${names}」没有建档，本次画面中缺少其外貌`, '柏宝绘');
+      const names = [...unknownNames].join(', ');
+      console.warn('[Bách Bảo Hội] AI dùng placeholder của nhân vật không có trong kho, đã loại bỏ:', names);
+      toastr.warning(`Nhân vật “${names}” chưa lập hồ sơ, khung hình này thiếu ngoại hình của họ`, 'Bách Bảo Hội');
     }
 
     // 单槽重写没给出新提示词:保留原提示词与原图,不替换(空 images 不是错误)。
     if (slot && !plan.images.length) {
-      toastr.info('模型没有给出新的提示词，本张保持原样', '柏宝绘');
+      toastr.info('Model không đưa ra prompt mới, giữ nguyên ảnh này', 'Bách Bảo Hội');
       return;
     }
     // 没有图片、没有角色变化、也没有旧楼层变化要清理时,保持原来的无写入早退。
     if (!plan.images.length && !floorOps.length && !previousDelta) {
-      if (opts.manual) toastr.info('模型认为本楼没有值得插图的画面', '柏宝绘');
-      else console.debug(`[柏宝绘] 第 ${floor} 楼无需插图`);
+      if (opts.manual) toastr.info('Model cho rằng tầng này không có khung hình đáng minh hoạ', 'Bách Bảo Hội');
+      else console.debug(`[Bách Bảo Hội] Tầng ${floor} không cần minh hoạ`);
       return;
     }
 
@@ -680,7 +680,7 @@ async function runForFloor(floor: number, opts: RunOptions = {}): Promise<void> 
           const shifted = injected.seqMap.some((next, seq) => next !== seq);
           if (shifted && hasActiveGenInSwipe(chatId, floor, markSwipeId)) {
             focusState.failure =
-              '本楼有图片正在生成，插入新 tag 会打乱它们的序号；等这些图出完再选段生成';
+              'Tầng này đang có ảnh được tạo, chèn tag mới sẽ làm lệch số thứ tự; đợi tạo xong rồi hãy chọn đoạn';
             return null;
           }
           rebaseNote = describeRebase(rebased.report);
@@ -728,7 +728,7 @@ async function runForFloor(floor: number, opts: RunOptions = {}): Promise<void> 
     );
     if (result === 'saved') {
       if (slot) {
-        toastr.success(`已重写第 ${slot.seq + 1} 张的提示词，正在按新提示词出图`, '柏宝绘');
+        toastr.success(`Đã viết lại prompt của ảnh thứ ${slot.seq + 1}, đang tạo ảnh theo prompt mới`, 'Bách Bảo Hội');
         return;
       }
       const injection = focusState.injection;
@@ -737,23 +737,23 @@ async function runForFloor(floor: number, opts: RunOptions = {}): Promise<void> 
         remapCollapsedSeqs(`${chatId}|${floor}|${markSwipeId}|`, injection.seqMap, injection.newSeqs.length);
       }
       recomputeCharTags();
-      if (rebaseNote) console.info(`[柏宝绘] 第 ${floor} 楼 tag 位置重定位:${rebaseNote}`);
+      if (rebaseNote) console.info(`[Bách Bảo Hội] Tầng ${floor} - định vị lại tag:${rebaseNote}`);
       if (focusGroups) {
         toastr.success(
-          `已为第 ${floor} 楼选中的 ${focusGroups.length} 组段落插入 ${plan.images.length} ${profile.comic ? '页漫画分镜' : '个生图 tag'}`,
-          '柏宝绘',
+          `Đã chèn cho các đoạn được chọn ở tầng ${floor}, gồm ${focusGroups.length} nhóm, ${plan.images.length} ${profile.comic ? 'trang phân cảnh truyện tranh' : 'tag tạo ảnh'}`,
+          'Bách Bảo Hội',
         );
       } else if (plan.images.length) {
         toastr.success(
           profile.comic
-            ? `已在第 ${floor} 楼插入 ${plan.images.length} 页漫画分镜`
-            : `已在第 ${floor} 楼插入 ${plan.images.length} 个生图 tag`,
-          '柏宝绘',
+            ? `Đã chèn ở tầng ${floor}: ${plan.images.length} trang phân cảnh truyện tranh`
+            : `Đã chèn ở tầng ${floor}: ${plan.images.length} tag tạo ảnh`,
+          'Bách Bảo Hội',
         );
       } else if (opts.manual) {
-        toastr.info('模型认为本楼没有值得插图的画面', '柏宝绘');
+        toastr.info('Model cho rằng tầng này không có khung hình đáng minh hoạ', 'Bách Bảo Hội');
       } else {
-        console.debug(`[柏宝绘] 第 ${floor} 楼无需插图`);
+        console.debug(`[Bách Bảo Hội] Tầng ${floor} không cần minh hoạ`);
       }
       return;
     }
@@ -763,17 +763,17 @@ async function runForFloor(floor: number, opts: RunOptions = {}): Promise<void> 
       else clearAutoGenerateForFloor(chatId, floor);
     }
     releaseFocusMarks();
-    console.info(`[柏宝绘] 第 ${floor} 楼放弃写入生图 tag：${result}`);
+    console.info(`[Bách Bảo Hội] Tầng ${floor} - bỏ ghi tag tạo ảnh: ${result}`);
     // 单槽重写的放弃原因与全量不同:正文其它部分改没改不重要,关键是这一条 tag 被改过
     if (slot && result === 'build-failed') {
-      toastr.warning('这张图的提示词在生成期间已被改动，本次没有覆盖它', '柏宝绘');
+      toastr.warning('Prompt của ảnh này đã bị sửa trong lúc tạo, lần này không ghi đè', 'Bách Bảo Hội');
     } else if (focusGroups && result === 'build-failed') {
       toastr.warning(
-        focusState.failure || '本楼正文在生成期间被大幅改写，选中的段落已对不上，本次没有写入',
-        '柏宝绘',
+        focusState.failure || 'Nội dung tầng bị sửa nhiều trong lúc tạo, các đoạn đã chọn không còn khớp, lần này không ghi',
+        'Bách Bảo Hội',
       );
     } else {
-      toastr.warning(ABANDON_REASON[result] ?? '本次没有写入生图 tag', '柏宝绘');
+      toastr.warning(ABANDON_REASON[result] ?? 'Lần này không ghi tag tạo ảnh', 'Bách Bảo Hội');
     }
   } catch (error) {
     // 请求失败或被切换聊天取消时允许同一正文在后续重新渲染后重试。
@@ -785,8 +785,8 @@ async function runForFloor(floor: number, opts: RunOptions = {}): Promise<void> 
     else clearAutoGenerateForFloor(chatId, floor);
     if (controller.signal.aborted) return;
     const message = error instanceof Error ? error.message : String(error);
-    console.error(`[柏宝绘] 第 ${floor} 楼自动生成 tag 失败`, error);
-    toastr.error(message, '柏宝绘自动 tag 失败');
+    console.error(`[Bách Bảo Hội] Tầng ${floor} - tự động tạo tag thất bại`, error);
+    toastr.error(message, 'Bách Bảo Hội: tag tự động thất bại');
   } finally {
     if (running.get(runKey) === controller) running.delete(runKey);
   }

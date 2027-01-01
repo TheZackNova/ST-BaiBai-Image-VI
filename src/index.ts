@@ -110,9 +110,9 @@ async function hydrateWhenReady(attempt = 0) {
       // ready 事件里的 revision 已经对应真实角色库。
       registerPublicInterface();
       void checkForUpdate();
-      console.log(`[柏宝绘] 已加载 v${__BBI_VERSION__},设置已同步`);
+      console.log(`[Bách Bảo Hội] Đã nạp v${__BBI_VERSION__}, cài đặt đã đồng bộ`);
     } catch (e) {
-      console.error('[柏宝绘] 设置载入失败', e);
+      console.error('[Bách Bảo Hội] Nạp cài đặt thất bại', e);
     }
     return;
   }

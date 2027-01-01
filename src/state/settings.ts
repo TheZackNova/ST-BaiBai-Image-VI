@@ -79,8 +79,8 @@ export type ComfyKind = 'illustration' | 'comic';
 
 /** 类型选项(顺序即分段按钮顺序)。 */
 export const COMFY_KINDS: { value: ComfyKind; label: string }[] = [
-  { value: 'illustration', label: '插画' },
-  { value: 'comic', label: '漫画' },
+  { value: 'illustration', label: 'Minh hoạ' },
+  { value: 'comic', label: 'Truyện tranh' },
 ];
 
 /**
@@ -90,11 +90,11 @@ export const COMFY_KINDS: { value: ComfyKind; label: string }[] = [
 export type CastMode = 'auto' | 'char-only' | 'user-only' | 'pair' | 'group';
 
 export const CAST_MODES: { value: CastMode; label: string; desc: string }[] = [
-  { value: 'auto', label: '自动', desc: '按剧情自然取舍，优先突出主要角色与核心互动' },
-  { value: 'char-only', label: '仅角色（不含我）', desc: '玩家不作为完整人物出镜，肢体/亲密互动自动转第一人称 POV' },
-  { value: 'user-only', label: '仅主角（只画我）', desc: '始终以玩家主角为唯一核心主体，适合自设控或换装展示' },
-  { value: 'pair', label: '双人同框优先', desc: '玩家与主角色同在场时优先画双人同框互动' },
-  { value: 'group', label: '群像优先', desc: '多角色在场时优先拉宽构图，保留多位主要角色与群体互动' },
+  { value: 'auto', label: 'Tự động', desc: 'Tự chọn theo cốt truyện, ưu tiên nhân vật chính và tương tác cốt lõi' },
+  { value: 'char-only', label: 'Chỉ nhân vật (không có tôi)', desc: 'Người chơi không xuất hiện trọn vẹn; tương tác thân mật/chạm tự chuyển sang góc nhìn thứ nhất (POV)' },
+  { value: 'user-only', label: 'Chỉ nhân vật chính (chỉ vẽ tôi)', desc: 'Người chơi luôn là chủ thể duy nhất, hợp với nhân vật tự tạo hoặc khoe trang phục' },
+  { value: 'pair', label: 'Ưu tiên hai người cùng khung', desc: 'Khi người chơi và nhân vật chính cùng có mặt, ưu tiên vẽ hai người tương tác' },
+  { value: 'group', label: 'Ưu tiên cảnh đông người', desc: 'Khi có nhiều nhân vật, ưu tiên mở rộng bố cục, giữ nhiều nhân vật chính và tương tác nhóm' },
 ];
 
 const CAST_MODE_VALUES = new Set<string>(CAST_MODES.map(m => m.value));
@@ -222,11 +222,11 @@ export type NaiModel =
  * 只在控制台留一条告警,不弹窗打扰。
  */
 export const NAI_MODELS: { value: NaiModel; label: string }[] = [
-  { value: 'nai-diffusion-5-full', label: 'NAI 5 Full(最新,无过滤)' },
-  { value: 'nai-diffusion-5-full-medium', label: 'NAI 5 Full Medium(更快更省,部分参数固定)' },
-  { value: 'nai-diffusion-5-curated', label: 'NAI 5 Curated(有内容过滤)' },
-  { value: 'nai-diffusion-4-5-full', label: 'NAI 4.5 Full(无过滤)' },
-  { value: 'nai-diffusion-4-5-curated', label: 'NAI 4.5 Curated(有内容过滤)' },
+  { value: 'nai-diffusion-5-full', label: 'NAI 5 Full (mới nhất, không lọc)' },
+  { value: 'nai-diffusion-5-full-medium', label: 'NAI 5 Full Medium (nhanh và tiết kiệm hơn, một số tham số cố định)' },
+  { value: 'nai-diffusion-5-curated', label: 'NAI 5 Curated (có lọc nội dung)' },
+  { value: 'nai-diffusion-4-5-full', label: 'NAI 4.5 Full (không lọc)' },
+  { value: 'nai-diffusion-4-5-curated', label: 'NAI 4.5 Curated (có lọc nội dung)' },
 ];
 
 export type NaiVibeEncodings = Record<string, { encoding: string; infoExtracted: number }>;
@@ -644,10 +644,10 @@ export type ImageDisplaySize = 'small' | 'medium' | 'large' | 'full';
  * 且始终不超过楼层宽度——窄屏(手机竖屏)上竖图本来就矮于 600px,默认档基本无感。
  */
 export const IMAGE_DISPLAY_SIZES: { value: ImageDisplaySize; label: string; maxHeight: number | null }[] = [
-  { value: 'small', label: '小（高度不超过 400px）', maxHeight: 400 },
-  { value: 'medium', label: '中（高度不超过 600px）', maxHeight: 600 },
-  { value: 'large', label: '大（高度不超过 800px）', maxHeight: 800 },
-  { value: 'full', label: '铺满楼层宽度（不限高度）', maxHeight: null },
+  { value: 'small', label: 'Nhỏ (cao ≤ 400px)', maxHeight: 400 },
+  { value: 'medium', label: 'Vừa (cao ≤ 600px)', maxHeight: 600 },
+  { value: 'large', label: 'Lớn (cao ≤ 800px)', maxHeight: 800 },
+  { value: 'full', label: 'Rộng hết tầng (không giới hạn chiều cao)', maxHeight: null },
 ];
 
 /** 显示大小 → 图片显示高度上限(px);null = 不封顶,铺满楼层宽度(0.3.0 及以前的样子)。 */
@@ -1407,7 +1407,7 @@ function backendDefaults(url: string): BackendConn {
 }
 
 /** 新预设的默认名(迁移与建库都用它,保持一致口径)。 */
-const DEFAULT_WORKFLOW_NAME = '默认工作流';
+const DEFAULT_WORKFLOW_NAME = 'Workflow mặc định';
 /** 默认横竖尺寸(与 backendDefaults 同值;预设级尺寸独立于渠道级,故单列一份)。 */
 const DEFAULT_PORTRAIT_SIZE = '832×1216';
 const DEFAULT_LANDSCAPE_SIZE = '1216×832';
@@ -1496,10 +1496,10 @@ export const BUILTIN_COMFY_COMIC_ID = 'builtin_comic';
 
 /** 各内置提示词的一句话定位说明(面板库列表与下拉提示共用)。 */
 export const BUILTIN_PROMPT_HINTS: Readonly<Record<string, string>> = {
-  [BUILTIN_COMFY_ILLUST_ID]: '稳健通用 · 偏忠实记录与常规构图',
-  [BUILTIN_COMFY_CINEMATIC_ID]: '强镜头感 · 仰俯/斜角/纵深层次与戏剧光影',
-  [BUILTIN_COMFY_NSFW_ID]: '情欲特化 · 半褪衣物/生理反应/体位聚焦与反委婉化',
-  [BUILTIN_COMFY_COMIC_ID]: 'MOSS 漫画 · 整楼精选分页与多格分镜',
+  [BUILTIN_COMFY_ILLUST_ID]: 'Đa dụng, ổn định · thiên về ghi lại trung thực và bố cục thông thường',
+  [BUILTIN_COMFY_CINEMATIC_ID]: 'Đậm chất điện ảnh · góc ngước/nghiêng, chiều sâu và ánh sáng kịch tính',
+  [BUILTIN_COMFY_NSFW_ID]: 'Chuyên gợi dục · trang phục cởi dở/phản ứng cơ thể/tập trung tư thế, không nói giảm nói tránh',
+  [BUILTIN_COMFY_COMIC_ID]: 'Truyện tranh MOSS · chọn lọc cả tầng, chia trang và nhiều khung',
 };
 
 /**
@@ -1510,28 +1510,28 @@ export const BUILTIN_PROMPT_HINTS: Readonly<Record<string, string>> = {
 export const BUILTIN_COMFY_PROMPT_SETS: readonly ComfyPromptSet[] = [
   {
     id: BUILTIN_COMFY_ILLUST_ID,
-    name: '标准插画(内置)',
+    name: 'Minh hoạ tiêu chuẩn (có sẵn)',
     kind: 'illustration',
     spec: DEFAULT_COMFY_SPEC,
     thinking: DEFAULT_COMFY_THINKING,
   },
   {
     id: BUILTIN_COMFY_CINEMATIC_ID,
-    name: '电影镜头(内置)',
+    name: 'Góc máy điện ảnh (có sẵn)',
     kind: 'illustration',
     spec: COMFY_CINEMATIC_SPEC,
     thinking: COMFY_CINEMATIC_THINKING,
   },
   {
     id: BUILTIN_COMFY_NSFW_ID,
-    name: '涩图特化(内置)',
+    name: 'Chuyên ảnh nóng (có sẵn)',
     kind: 'illustration',
     spec: COMFY_NSFW_SPEC,
     thinking: COMFY_NSFW_THINKING,
   },
   {
     id: BUILTIN_COMFY_COMIC_ID,
-    name: '漫画(内置)',
+    name: 'Truyện tranh (có sẵn)',
     kind: 'comic',
     spec: DEFAULT_COMFY_COMIC_SPEC,
     thinking: DEFAULT_COMFY_COMIC_THINKING,
@@ -1552,7 +1552,7 @@ export function builtinComfyPromptSet(kind: ComfyKind, baseId?: string): ComfyPr
 }
 
 const DEFAULT_COMFY_URL = 'http://127.0.0.1:8188';
-const DEFAULT_SERVER_NAME = '本机';
+const DEFAULT_SERVER_NAME = 'Máy này';
 
 let serverSeq = 0;
 
@@ -1616,7 +1616,7 @@ function comfyDefaults(): ComfyUISettings {
 }
 
 /** 新画师串的默认名。 */
-const DEFAULT_ARTIST_NAME = '画师串 1';
+const DEFAULT_ARTIST_NAME = 'Chuỗi họa sĩ 1';
 
 let artistSeq = 0;
 
@@ -1632,13 +1632,13 @@ export const NAI_CONCURRENCY_MAX = 4;
 
 /** 内置官方接入点。key 随用户填(内置的只是地址与名字,不是别人的密钥)。 */
 function officialNaiEndpoint(key = '', concurrency = NAI_CONCURRENCY_DEFAULT): NaiEndpoint {
-  return { id: OFFICIAL_NAI_ENDPOINT_ID, name: 'NovelAI 官方', url: NAI_OFFICIAL_URL, key, concurrency };
+  return { id: OFFICIAL_NAI_ENDPOINT_ID, name: 'NovelAI chính thức', url: NAI_OFFICIAL_URL, key, concurrency };
 }
 
 let naiEpSeq = 0;
 
 /** 新建一条空接入点(id 前缀 nep_,不与 art_/wf_/ch_ 的 id 空间相撞)。 */
-export function newNaiEndpoint(name = '新接入点'): NaiEndpoint {
+export function newNaiEndpoint(name = 'Điểm kết nối mới'): NaiEndpoint {
   naiEpSeq += 1;
   return { id: `nep_${Date.now()}_${naiEpSeq}`, name, url: '', key: '', concurrency: NAI_CONCURRENCY_DEFAULT };
 }
@@ -1649,9 +1649,9 @@ export const BUILTIN_NAI_NSFW_ID = 'builtin_nai_nsfw';
 
 /** NAI 内置提示词的一句话定位说明(面板库列表与方案弹窗共用)。 */
 export const BUILTIN_NAI_PROMPT_HINTS: Readonly<Record<string, string>> = {
-  [BUILTIN_NAI_PROMPT_ID]: '稳健通用 · 偏忠实记录与常规构图',
-  [BUILTIN_NAI_CINEMATIC_ID]: '强镜头感 · 仰俯/斜角/纵深层次与戏剧光影',
-  [BUILTIN_NAI_NSFW_ID]: '情欲特化 · 半褪衣物/生理反应/体位聚焦与反委婉化',
+  [BUILTIN_NAI_PROMPT_ID]: 'Đa dụng, ổn định · thiên về ghi lại trung thực và bố cục thông thường',
+  [BUILTIN_NAI_CINEMATIC_ID]: 'Đậm chất điện ảnh · góc ngước/nghiêng, chiều sâu và ánh sáng kịch tính',
+  [BUILTIN_NAI_NSFW_ID]: 'Chuyên gợi dục · trang phục cởi dở/phản ứng cơ thể/tập trung tư thế, không nói giảm nói tránh',
 };
 
 /**
@@ -1662,19 +1662,19 @@ export const BUILTIN_NAI_PROMPT_HINTS: Readonly<Record<string, string>> = {
 export const BUILTIN_NAI_PROMPT_SETS: readonly NaiPromptSet[] = [
   {
     id: BUILTIN_NAI_PROMPT_ID,
-    name: '标准插画(内置)',
+    name: 'Minh hoạ tiêu chuẩn (có sẵn)',
     spec: DEFAULT_NAI_V5_SPEC,
     thinking: DEFAULT_NAI_V5_THINKING,
   },
   {
     id: BUILTIN_NAI_CINEMATIC_ID,
-    name: '电影镜头(内置)',
+    name: 'Góc máy điện ảnh (có sẵn)',
     spec: NAI_CINEMATIC_SPEC,
     thinking: NAI_CINEMATIC_THINKING,
   },
   {
     id: BUILTIN_NAI_NSFW_ID,
-    name: '涩图特化(内置)',
+    name: 'Chuyên ảnh nóng (có sẵn)',
     spec: NAI_NSFW_SPEC,
     thinking: NAI_NSFW_THINKING,
   },
@@ -1699,7 +1699,7 @@ export function builtinNaiPromptSet(baseId?: string): NaiPromptSet {
 let naiPromptSetSeq = 0;
 
 /** 新建一套 NAI 提示词,内容预填对应内置文本——空白起步没人会写,照着改才是常态。 */
-export function newNaiPromptSet(name = '我的 NAI 提示词', baseId?: string): NaiPromptSet {
+export function newNaiPromptSet(name = 'Prompt NAI của tôi', baseId?: string): NaiPromptSet {
   naiPromptSetSeq += 1;
   const builtin = builtinNaiPromptSet(baseId);
   return {
@@ -1712,7 +1712,7 @@ export function newNaiPromptSet(name = '我的 NAI 提示词', baseId?: string):
 }
 
 /** 新方案的默认名(迁移与建库都用它)。 */
-const DEFAULT_NAI_PLAN_NAME = '默认方案';
+const DEFAULT_NAI_PLAN_NAME = 'Phương án mặc định';
 
 let naiPlanSeq = 0;
 
@@ -1822,7 +1822,7 @@ let chanSeq = 0;
 function normalizeChannel(c: Partial<ApiChannel>): ApiChannel {
   return {
     id: typeof c.id === 'string' ? c.id : `ch_${Date.now()}_${++chanSeq}`,
-    name: typeof c.name === 'string' ? c.name : '新渠道',
+    name: typeof c.name === 'string' ? c.name : 'Kênh mới',
     url: typeof c.url === 'string' ? c.url : '',
     key: typeof c.key === 'string' ? c.key : '',
     model: typeof c.model === 'string' ? c.model : '',
@@ -1845,7 +1845,7 @@ export function newChannel(): ApiChannel {
   chanSeq += 1;
   return {
     id: `ch_${Date.now()}_${chanSeq}`,
-    name: '新渠道',
+    name: 'Kênh mới',
     url: '',
     key: '',
     model: '',
@@ -1880,9 +1880,9 @@ export function activeComfyPreset(): ComfyWorkflowPreset {
 
 /** 画幅锁选项(顺序即分段按钮顺序);NAI 渠道与 ComfyUI 每套工作流的面板共用这一份。 */
 export const ORIENTATION_LOCKS: { value: OrientationLock; label: string }[] = [
-  { value: 'auto', label: '自动' },
-  { value: 'portrait', label: '竖屏' },
-  { value: 'landscape', label: '横屏' },
+  { value: 'auto', label: 'Tự động' },
+  { value: 'portrait', label: 'Dọc' },
+  { value: 'landscape', label: 'Ngang' },
 ];
 
 /**
@@ -2178,7 +2178,7 @@ function foldLegacyPromptSets(legacy: { spec: unknown; thinking: unknown }): Com
   const spec = typeof legacy.spec === 'string' ? legacy.spec : '';
   const thinking = typeof legacy.thinking === 'string' ? legacy.thinking : '';
   if (!spec.trim() && !thinking.trim()) return [];
-  const set = newComfyPromptSet('illustration', '我的插画提示词');
+  const set = newComfyPromptSet('illustration', 'Prompt minh hoạ của tôi');
   return [{ ...set, spec: spec.trim() ? spec : '', thinking: thinking.trim() ? thinking : '' }];
 }
 
@@ -2267,7 +2267,7 @@ function normalizePreciseRef(raw: unknown, seq: number): NaiPreciseRef | null {
   const id = typeof o.id === 'string' && o.id ? o.id : `pref_${Date.now()}_${seq}`;
   return {
     id,
-    name: typeof o.name === 'string' && o.name ? o.name : `参考 ${seq + 1}`,
+    name: typeof o.name === 'string' && o.name ? o.name : `Tham chiếu ${seq + 1}`,
     dataPath: typeof o.dataPath === 'string' ? o.dataPath : '',
     thumbnailPath: typeof o.thumbnailPath === 'string' ? o.thumbnailPath : '',
     enabled: typeof o.enabled === 'boolean' ? o.enabled : true,
@@ -2354,7 +2354,7 @@ async function migrateLegacyVibesInPlace(
   const total = vibes.reduce((count, vibe) => count + (readLegacyVibeData(vibe) ? 1 : 0), 0);
   if (!total) return { migrated: 0, error: null };
 
-  toastr.info(`检测到 ${total} 个旧版 Vibe，正在自动搬迁大文件…`, '柏宝绘');
+  toastr.info(`Phát hiện ${total} Vibe bản cũ, đang tự chuyển các file lớn…`, 'Bách Bảo Hội');
   let migrated = 0;
   let firstError: unknown = null;
   for (let index = 0; index < vibes.length; index++) {
@@ -2379,17 +2379,17 @@ async function migrateLegacyVibesInPlace(
       const legacyEnabled = (raw as { enabled?: unknown }).enabled;
       vibes[index] = legacyEnabled === undefined ? meta : { ...meta, enabled: legacyEnabled };
       migrated++;
-      console.info(`[柏宝绘] 旧版 Vibe 自动搬迁 ${migrated}/${total}`);
+      console.info(`[Bách Bảo Hội] Tự chuyển ${migrated}/${total}`);
     } catch (error) {
       firstError ??= error;
-      console.error(`[柏宝绘] Vibe「${normalized.name}」自动搬迁失败`, error);
+      console.error(`[Bách Bảo Hội] Tự chuyển Vibe “${normalized.name}” thất bại`, error);
     }
   }
   if (firstError) {
-    toastr.error('部分旧版 Vibe 搬迁失败，原数据已保留；刷新后会自动重试。', '柏宝绘');
+    toastr.error('Một số Vibe cũ chuyển chưa được, dữ liệu gốc vẫn giữ nguyên; tải lại trang sẽ tự thử lại.', 'Bách Bảo Hội');
     return { migrated, error: firstError };
   }
-  toastr.success(`已自动修复 ${migrated} 个旧版 Vibe，后续加载将恢复正常。`, '柏宝绘');
+  toastr.success(`Đã tự sửa ${migrated} Vibe bản cũ, các lần tải sau sẽ bình thường.`, 'Bách Bảo Hội');
   return { migrated, error: null };
 }
 
@@ -2426,7 +2426,7 @@ function normalizeArtistPreset(raw: unknown, seq: number): NaiArtistPreset {
   const o = (raw ?? {}) as Partial<NaiArtistPreset>;
   return {
     id: typeof o.id === 'string' && o.id ? o.id : `art_${Date.now()}_${seq}`,
-    name: typeof o.name === 'string' && o.name ? o.name : `画师串 ${seq + 1}`,
+    name: typeof o.name === 'string' && o.name ? o.name : `Chuỗi họa sĩ ${seq + 1}`,
     prompt: typeof o.prompt === 'string' ? o.prompt : '',
     // 存量条目没有这两个键:补空串 = 跟随渠道级,升级后提示词输出零变化
     quality: typeof o.quality === 'string' ? o.quality : '',
@@ -2452,7 +2452,7 @@ function normalizeNaiEndpoint(raw: unknown, seq: number, fallbackConcurrency: nu
   }
   return {
     id,
-    name: typeof o.name === 'string' && o.name ? o.name : `接入点 ${seq + 1}`,
+    name: typeof o.name === 'string' && o.name ? o.name : `Điểm kết nối ${seq + 1}`,
     url: typeof o.url === 'string' ? o.url : '',
     key: typeof o.key === 'string' ? o.key : '',
     concurrency,
@@ -2486,7 +2486,7 @@ function migrateNaiEndpoints(o: LegacyNaiRaw): NaiEndpoint[] {
     const key = typeof o.key === 'string' ? o.key : '';
     if (!url || url.replace(/\/+$/, '') === NAI_OFFICIAL_URL) return [officialNaiEndpoint(key, legacyConcurrency)];
     return [
-      { id: `nep_legacy`, name: '我的接入点', url, key, concurrency: legacyConcurrency },
+      { id: `nep_legacy`, name: 'Điểm kết nối của tôi', url, key, concurrency: legacyConcurrency },
       officialNaiEndpoint(),
     ];
   }
@@ -2503,7 +2503,7 @@ function normalizeNaiModel(value: unknown, def: NaiModel): NaiModel {
   // 已下线模型(4.5 以下)静默回落会换掉画风与 vibe 编码 key。不弹窗(该人群已基本不存在),
   // 但留一条控制台告警 —— 否则「我的模型自己变了」这类反馈完全无据可查。
   if (stored && stored !== model) {
-    console.warn(`[柏宝绘] NAI 模型「${stored}」已下线,本次回落为 ${model}`);
+    console.warn(`[Bách Bảo Hội] Model NAI “${stored}” đã ngừng, lần này chuyển về ${model}`);
   }
   return model;
 }
@@ -2538,7 +2538,7 @@ function foldLegacyNaiPromptSets(legacy: { spec: unknown; thinking: unknown }): 
   const spec = typeof legacy.spec === 'string' ? legacy.spec : '';
   const thinking = typeof legacy.thinking === 'string' ? legacy.thinking : '';
   if (!spec.trim() && !thinking.trim()) return [];
-  const set = newNaiPromptSet('我的 NAI 提示词');
+  const set = newNaiPromptSet('Prompt NAI của tôi');
   return [{ ...set, spec: spec.trim() ? spec : '', thinking: thinking.trim() ? thinking : '' }];
 }
 
@@ -2584,7 +2584,7 @@ function normalizeNaiPlan(raw: unknown, seq: number): NaiPlan {
   return normalizeNaiPlanFields(o, {
     ...base,
     id: typeof o.id === 'string' && o.id ? o.id : base.id,
-    name: typeof o.name === 'string' && o.name ? o.name : `方案 ${seq + 1}`,
+    name: typeof o.name === 'string' && o.name ? o.name : `Phương án ${seq + 1}`,
   });
 }
 

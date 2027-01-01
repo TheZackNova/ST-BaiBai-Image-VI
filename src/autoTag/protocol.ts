@@ -120,7 +120,7 @@ function jsonObjects(raw: string): string[] {
 }
 
 function parseObject(raw: string): Record<string, unknown> {
-  if (!raw.trim()) throw new Error('空回复');
+  if (!raw.trim()) throw new Error('Phản hồi rỗng');
   for (const candidate of jsonObjects(raw)) {
     try {
       const value: unknown = JSON.parse(candidate);
@@ -131,7 +131,7 @@ function parseObject(raw: string): Record<string, unknown> {
       // 尝试下一个候选 JSON 块。
     }
   }
-  throw new Error('AI破甲失败或掉格式');
+  throw new Error('AI bị từ chối (phá giáp thất bại) hoặc sai định dạng');
 }
 
 /** tag / nl / negative 内容里不允许出现的子标签字面量（口径见 st/imageTagRegex.ts）。 */
@@ -139,7 +139,7 @@ function parseObject(raw: string): Record<string, unknown> {
 function sanitizeContent(value: unknown, field: string, index: number): string {
   const text = typeof value === 'string' ? value.trim().replace(/[\r\n]+/g, ' ') : '';
   if (text && FORBIDDEN_SUBTAG.test(text)) {
-    throw new Error(`images[${index}].${field} 不得包含 bbi_image/tag/nl/negative/size 标签`);
+    throw new Error(`images[${index}].${field} không được chứa thẻ bbi_image/tag/nl/negative/size`);
   }
   return text;
 }
@@ -165,8 +165,8 @@ function sanitizeCharacters(value: unknown, imageIndex: number): ImageCharacterP
 
 function sanitizePosition(value: unknown, index: number): string {
   const position = typeof value === 'string' ? value.trim().toUpperCase() : '';
-  if (!position) throw new Error(`images[${index}].position 不能为空`);
-  if (!/^P\d+$/.test(position)) throw new Error(`images[${index}].position 必须是目标正文中的 P编号`);
+  if (!position) throw new Error(`images[${index}].position không được để trống`);
+  if (!/^P\d+$/.test(position)) throw new Error(`images[${index}].position phải là số P trong chính văn mục tiêu`);
   return position;
 }
 
@@ -184,7 +184,7 @@ export function parseImagePlan(
   maxImages: number,
 ): ImagePlan {
   const parsed = parseObject(raw);
-  if (!Array.isArray(parsed.images)) throw new Error('AI破甲失败或掉格式');
+  if (!Array.isArray(parsed.images)) throw new Error('AI bị từ chối (phá giáp thất bại) hoặc sai định dạng');
   const normalizedMax = Math.max(1, Math.floor(Number(maxImages)) || 1);
   const normalizedMin = Math.min(
     normalizedMax,
@@ -196,17 +196,17 @@ export function parseImagePlan(
   for (let index = 0; index < parsed.images.length; index += 1) {
     const item = parsed.images[index];
     if (!item || typeof item !== 'object' || Array.isArray(item)) {
-      throw new Error(`images[${index}] 必须是对象`);
+      throw new Error(`images[${index}] phải là một object`);
     }
     const entry = item as Record<string, unknown>;
     const position = sanitizePosition(entry.position ?? entry.id, index);
     const sourceLine = positions.get(position);
     if (sourceLine === undefined) {
-      throw new Error(`images[${index}].position=${position} 不在目标正文可选位置中`);
+      throw new Error(`images[${index}].position=${position} không nằm trong các vị trí được chọn của chính văn mục tiêu`);
     }
     // 兼容模型按旧协议/习惯返回 prompt 键的情况
     const tag = sanitizeContent(entry.tag ?? entry.prompt, 'tag', index);
-    if (!tag) throw new Error(`images[${index}].tag 不能为空`);
+    if (!tag) throw new Error(`images[${index}].tag không được để trống`);
     const nl = sanitizeContent(entry.nl, 'nl', index);
     const negative = sanitizeContent(entry.negative ?? entry.negative_prompt, 'negative', index);
     const characters = sanitizeCharacters(entry.characters, index);
@@ -218,7 +218,7 @@ export function parseImagePlan(
   const limitedImages = images.slice(0, normalizedMax);
   if (limitedImages.length < normalizedMin) {
     throw new Error(
-      `AI 返回了 ${limitedImages.length} 张图片，少于设置的最少图片数 ${normalizedMin}`,
+      `AI trả về ${limitedImages.length} ảnh, ít hơn số ảnh tối thiểu đã đặt ${normalizedMin}`,
     );
   }
 
@@ -240,19 +240,19 @@ export function parseImagePlan(
 export function parseComicPlan(raw: string, segments: TargetSegment[]): ImagePlan {
   const parsed = parseObject(raw);
   const pages = Array.isArray(parsed.pages) ? parsed.pages : parsed.images;
-  if (!Array.isArray(pages)) throw new Error('AI破甲失败或掉格式');
-  if (!pages.length) throw new Error('AI 没有画任何一页漫画');
+  if (!Array.isArray(pages)) throw new Error('AI bị từ chối (phá giáp thất bại) hoặc sai định dạng');
+  if (!pages.length) throw new Error('AI không vẽ trang truyện tranh nào');
   const positions = new Map(segments.map(segment => [segment.id, segment.sourceLine]));
 
   const images: ImageInsertion[] = pages.map((item, index) => {
     if (!item || typeof item !== 'object' || Array.isArray(item)) {
-      throw new Error(`pages[${index}] 必须是对象`);
+      throw new Error(`pages[${index}] phải là một object`);
     }
     const entry = item as Record<string, unknown>;
     const position = sanitizePosition(entry.position ?? entry.id, index);
     const sourceLine = positions.get(position);
     if (sourceLine === undefined) {
-      throw new Error(`pages[${index}].position=${position} 不在目标正文可选位置中`);
+      throw new Error(`pages[${index}].position=${position} không nằm trong các vị trí được chọn của chính văn mục tiêu`);
     }
     const layout = validateComicLayout(entry, `pages[${index}]`);
     const size = normalizeOrientation(entry.size ?? entry.orientation ?? entry.aspect);
@@ -334,7 +334,7 @@ export function injectImageTags(source: string, images: ImageInsertion[]): strin
   const byLine = new Map<number, ImageInsertion[]>();
   for (const image of images) {
     if (!Number.isInteger(image.sourceLine) || image.sourceLine < 0 || image.sourceLine >= lines.length) {
-      throw new Error(`位置 ${image.position} 对应的原始物理行已失效`);
+      throw new Error(`Dòng vật lý gốc ứng với vị trí ${image.position} không còn hiệu lực`);
     }
     const line = image.sourceLine;
     const list = byLine.get(line) ?? [];
