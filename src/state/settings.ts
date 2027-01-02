@@ -3331,6 +3331,15 @@ export async function hydrateSettings(): Promise<void> {
   }
 }
 
+/**
+ * 用导入的备份整体替换当前设置(逐字段清洗,口径与启动载入一致)。
+ * 渠道/预设/排除名单的共享存储由下方 watch → persist 按指纹比对自动写回并广播。
+ */
+export function replaceSettings(raw: unknown): void {
+  if (!ready) throw new Error('Cài đặt chưa tải xong, hãy thử lại sau');
+  applyInto(settings, normalize(raw));
+}
+
 watch(
   settings,
   () => {

@@ -104,7 +104,7 @@ export const ui = reactive<UiState>({
 });
 
 // settings 跨设备同步值就绪后,把主题/导航回灌进 ui(覆盖 import 阶段的默认)
-onSettingsReady(() => {
+export function syncUiFromSettings(): void {
   ui.theme = validTheme(settings.ui.theme);
   ui.navPosition = validNav(settings.ui.navPosition);
   ui.navTapClose = settings.ui.navTapClose;
@@ -114,7 +114,8 @@ onSettingsReady(() => {
   ui.orbShape = validOrbShape(settings.ui.orbShape);
   ui.orbOpacity = settings.ui.orbOpacity;
   ui.orbSize = settings.ui.orbSize;
-});
+}
+onSettingsReady(syncUiFromSettings);
 
 // ui 改变 → 写回 settings.ui(由 settings 的 watch 防抖落盘、跨设备同步);activePage 仍存本机。
 watch(

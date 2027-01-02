@@ -19,6 +19,8 @@ import {
   type ImageDisplaySize,
   type TagGenMode,
 } from '@/state/settings';
+import { confirmDialog } from '@/components/confirm';
+import { buildBackup, parseBackup, restoreBackup } from '@/state/backup';
 import { getContext } from '@/st/context';
 import { resolveTagGenSelection } from '@/autoTag/presetMode';
 import {
@@ -31,6 +33,73 @@ import {
 } from '@/state/ui';
 import { checkForUpdate, performUpdate, updateState } from '@/update';
 import { computed, nextTick, onMounted, ref } from 'vue';
+
+/* ============ 全部设置导出/导入 ============ */
+
+const backupWithKeys = ref(true);
+const backupBusy = ref<'' | 'export' | 'import'>('');
+const backupFileInput = ref<HTMLInputElement | null>(null);
+
+/** 名单过长时 toast 会占满手机屏,只点前几个。 */
+function briefNames(names: string[]): string {
+  const head = names.slice(0, 5).join(', ');
+  return names.length > 5 ? `${head} và ${names.length - 5} mục khác` : head;
+}
+
+async function exportBackup() {
+  backupBusy.value = 'export';
+  try {
+    const { backup, skipped } = await buildBackup(backupWithKeys.value);
+    const url = URL.createObjectURL(new Blob([JSON.stringify(backup)], { type: 'application/json' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `bach-bao-hoi-cai-dat-${backup.exportedAt.slice(0, 10)}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    if (skipped.length) {
+      toastr.warning(`Đã xuất, nhưng không đọc được file của: ${briefNames(skipped)}`, 'Sao lưu cài đặt');
+    } else {
+      toastr.success('Đã xuất toàn bộ cài đặt', 'Sao lưu cài đặt');
+    }
+  } catch (error) {
+    toastr.error(error instanceof Error ? error.message : String(error), 'Xuất cài đặt thất bại');
+  } finally {
+    backupBusy.value = '';
+  }
+}
+
+async function onBackupFileChange(event: Event) {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = '';
+  if (!file) return;
+  backupBusy.value = 'import';
+  try {
+    const backup = parseBackup(await file.text());
+    const ok = await confirmDialog({
+      title: 'Nhập cài đặt',
+      text:
+        `File xuất ngày ${String(backup.exportedAt).slice(0, 10)}, ${backup.hasKeys ? 'có' : 'không có'} API key. ` +
+        'Toàn bộ cài đặt hiện tại trên máy này sẽ bị thay thế và không hoàn tác được. ' +
+        'Danh sách kênh API phụ và danh sách loại trừ dùng chung với Bách Bảo Thư cũng bị thay. ' +
+        'Nếu cần giữ bản hiện tại, hãy bấm Huỷ rồi Xuất trước.',
+      confirmText: 'Thay thế',
+      cancelText: 'Huỷ',
+      tone: 'danger',
+    });
+    if (!ok) return;
+    const missing = await restoreBackup(backup);
+    if (missing.length) {
+      toastr.warning(`Đã nhập, trừ các mục thiếu file: ${briefNames(missing)}`, 'Nhập cài đặt');
+    } else {
+      toastr.success('Đã nhập toàn bộ cài đặt', 'Nhập cài đặt');
+    }
+  } catch (error) {
+    toastr.error(error instanceof Error ? error.message : String(error), 'Nhập cài đặt thất bại');
+  } finally {
+    backupBusy.value = '';
+  }
+}
 
 const NAV_OPTIONS: { value: NavPosition; label: string }[] = [
   { value: 'auto', label: 'Tự động' },
@@ -915,6 +984,31 @@ async function confirmUpdate() {
           Quy cách viết và chuỗi suy luận của NAI và ComfyUI đã chuyển sang “Kênh → backend tương ứng → Thư viện prompt”, lưu được nhiều bộ, chọn theo phương án tạo ảnh.
         </p>
       </Collapsible>
+
+      <!-- 全部设置导出/导入:换机器用 -->
+      <Collapsible title="Sao lưu &amp; chuyển máy" :open="false">
+        <p class="bbi-field-hint">
+          Xuất ra một file gồm: kênh và điểm kết nối, phương án tạo ảnh, kho chuỗi họa sĩ (kèm ảnh xem trước), thư viện prompt, Vibe, Tham chiếu chính xác, workflow ComfyUI, nhân vật toàn cục và các mục trong trang này. Ảnh đã tạo và nhân vật lưu trong từng chat không nằm trong file.
+        </p>
+        <label class="bbi-switch-row">
+          <span class="bbi-field-label">Kèm API key</span>
+          <input v-model="backupWithKeys" type="checkbox" class="bbi-checkbox" />
+        </label>
+        <p class="bbi-field-hint">
+          {{ backupWithKeys
+            ? 'Key nằm trong file mà không mã hoá. Ai có file là dùng được key của bạn, đừng gửi cho người khác.'
+            : 'File không chứa key. Khi nhập, máy đích giữ key đang có; mục nào chưa có thì bạn tự điền.' }}
+        </p>
+        <div class="bbi-backup-actions">
+          <button class="bbi-btn bbi-btn-primary" type="button" :disabled="!!backupBusy" @click="exportBackup">
+            <Icon name="download" /> {{ backupBusy === 'export' ? 'Đang xuất…' : 'Xuất cài đặt' }}
+          </button>
+          <button class="bbi-btn" type="button" :disabled="!!backupBusy" @click="backupFileInput?.click()">
+            <Icon name="upload" /> {{ backupBusy === 'import' ? 'Đang nhập…' : 'Nhập cài đặt' }}
+          </button>
+          <input ref="backupFileInput" type="file" accept=".json,application/json" hidden @change="onBackupFileChange" />
+        </div>
+      </Collapsible>
     </div>
 
     <!-- ===== 排除角色弹窗:搜索 + 勾选列表 ===== -->
@@ -1770,5 +1864,11 @@ async function confirmUpdate() {
   .bbi-btn-label-short {
     display: inline;
   }
+}
+.bbi-backup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
 }
 </style>

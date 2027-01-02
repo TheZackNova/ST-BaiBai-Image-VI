@@ -141,6 +141,13 @@ export function upsertGlobalCharTag(entry: CharTagEntry, oldName?: string): bool
   return true;
 }
 
+/** 用备份里的条目整体替换全局库(导入设置用)。 */
+export function replaceGlobalCharTags(entries: unknown[]): void {
+  globalCharTagLib.entries = normalizeGlobalEntries({ version: 3, entries });
+  persist();
+  recomputeCharTags();
+}
+
 export function removeGlobalCharTag(name: string): boolean {
   const clean = name.trim();
   const index = globalCharTagLib.entries.findIndex(entry => entry.name === clean);
