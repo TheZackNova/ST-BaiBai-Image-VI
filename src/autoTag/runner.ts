@@ -415,6 +415,7 @@ async function runForFloor(floor: number, opts: RunOptions = {}): Promise<void> 
     const tagGenMode = selection.mode;
     const usePreset = tagGenMode !== 'independent';
     const presetName = selection.presetName;
+    const prepStarted = performance.now();
     const messages = await buildAutoTagMessages(
       context,
       floor,
@@ -435,6 +436,9 @@ async function runForFloor(floor: number, opts: RunOptions = {}): Promise<void> 
       ? buildPresetWorldInfoScanPrompts(context, floor, promptOptions.contextMessages)
       : undefined;
     const channel = getTagGenChannel();
+    console.info(
+      `[Bách Bảo Hội] Đo giờ soạn prompt: ${Math.round(performance.now() - prepStarted)} ms (chế độ ${tagGenMode})`,
+    );
     // 失败重试:请求异常与「返回无法解析/校验不通过」都视为可重试的异常(后者常见于模型没遵守协议);
     // 中止信号立即收手,不消耗重试。parseImagePlan 对坏输出抛错,「无画面」则是正常返回空数组。
     // 解析/校验放进 validate 回调:不过则请求历史如实记为失败(而非「HTTP 拿到文本」的绿色成功),

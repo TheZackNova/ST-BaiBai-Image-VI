@@ -180,6 +180,7 @@ export async function fetchWorldInfo(
   // 变量时点代表楼:取本批**最后一个 target 楼**。EJS 里 getvar 据此读该楼的历史变量快照。
   const refFloor = targets.length ? targets[targets.length - 1] : undefined;
   try {
+    const started = performance.now();
     const check = await getCheckWorldInfo();
     if (!check) return fetchWorldInfoViaPrompt(scanText, refFloor);
 
@@ -192,10 +193,16 @@ export async function fetchWorldInfo(
     const entries = sortWorldInfoEntriesLikeST(
       activated instanceof Map ? [...activated.values()] : [...activated],
     );
+    const scanned = performance.now();
+    const kept = entries.filter(e => e && !isWorldInfoEntryExcluded(e, settings.excludes));
     const chunks = await Promise.all(
-      entries
-        .filter(e => e && !isWorldInfoEntryExcluded(e, settings.excludes))
+      kept
         .map(e => renderWorldInfoContent(typeof e.content === 'string' ? e.content : '', e, refFloor)),
+    );
+    const ejsCount = kept.filter(e => typeof e.content === 'string' && e.content.includes('<%')).length;
+    console.info(
+      `[Bách Bảo Hội] Đo giờ world book: quét ${Math.round(scanned - started)} ms; ` +
+        `xử lý ${kept.length} mục (${ejsCount} mục có EJS) ${Math.round(performance.now() - scanned)} ms`,
     );
     return joinWorldInfoChunks(chunks);
   } catch (e) {
