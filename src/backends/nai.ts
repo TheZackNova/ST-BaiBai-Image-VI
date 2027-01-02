@@ -817,7 +817,10 @@ export async function testNaiConnection(
   signal?: AbortSignal,
 ): Promise<{ message: string }> {
   if (!nai.key.trim()) throw new NaiError('Hãy điền API Key trước');
-  const resp = await fetch(naiEndpoint(nai.url, 'user/subscription'), {
+  // 官方站的订阅接口不带 /ai 前缀(带了是 404);第三方站沿用原路径
+  const base = nai.url.trim().replace(/\/+$/, '');
+  const url = base === 'https://image.novelai.net' ? `${base}/user/subscription` : naiEndpoint(nai.url, 'user/subscription');
+  const resp = await fetch(url, {
     headers: { Authorization: `Bearer ${nai.key.trim()}` },
     signal,
   });
