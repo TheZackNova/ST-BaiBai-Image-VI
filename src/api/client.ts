@@ -324,6 +324,11 @@ export interface RequestOptions {
    * 由调用方决定重试/放弃。
    */
   validate?: (content: string) => void;
+  /**
+   * Nhận toàn bộ phần nội dung đã về, mỗi khi dài thêm (không gồm phần suy nghĩ riêng).
+   * Có hàm này thì request tự bật stream. Chỉ requestCompletion (kênh riêng) hỗ trợ.
+   */
+  onText?: (text: string) => void;
 }
 
 /* ============ 请求历史埋点(纯辅助,绝不允许影响主流程) ============ */
@@ -505,7 +510,7 @@ async function requestCompletionAtUrl(
   if (!ctx) throw new ApiError('Không dùng được ngữ cảnh SillyTavern');
   if (!channel.url || !channel.model) throw new ApiError('Kênh API phụ chưa cấu hình đủ (thiếu url hoặc model)');
 
-  const stream = channel.stream ?? false;
+  const stream = !!opts.onText || (channel.stream ?? false);
   const body = buildRequestBody(channel, messages, reverseProxy, stream);
 
   const timeoutSec = validTimeoutSec(channel.timeoutSec);
@@ -537,7 +542,7 @@ async function requestCompletionAtUrl(
 
       // 流式:按 SSE 增量拼接;非流式:直接解析 JSON。
       if (stream) {
-        const streamed = await readSseContent(resp);
+        const streamed = await readSseContent(resp, opts.onText);
         if (!streamed) throw new ApiError('Phản hồi rỗng');
         // 流式无 usage:ST 构造上游请求体是字段白名单,不含 stream_options,
         // 没法让上游在末尾回 usage chunk。只能事后本地估算。
@@ -591,7 +596,10 @@ async function requestCompletionAtUrl(
  * (如 `object: "chat.completion"`),且 ST 的 forwardFetchResponse 透传时可能不带 Content-Type。
  * 当整个流未解析到任何 `data:` 行时,若原始响应体本身是合法 JSON,自动回退按非流式 JSON 提取内容。
  */
-export async function readSseContent(resp: Response): Promise<string> {
+export async function readSseContent(
+  resp: Response,
+  onText?: (text: string) => void,
+): Promise<string> {
   const reader = resp.body?.getReader();
   if (!reader) {
     // 无法流式读取(理论上不会):退回当作整体 JSON 处理
@@ -637,7 +645,9 @@ export async function readSseContent(resp: Response): Promise<string> {
     // 按行解析,保留最后一段不完整的行到下次
     const lines = buf.split('\n');
     buf = lines.pop() ?? '';
+    const before = out.length;
     for (const line of lines) processLine(line);
+    if (out.length > before) onText?.(out);
   }
   const tail = decoder.decode();
   if (tail) {

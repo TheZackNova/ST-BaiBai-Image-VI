@@ -126,6 +126,7 @@ describe('auto tag prompt', () => {
       maxImages: 3,
       retryCount: 1,
       autoGenerate: true,
+      streamGenerate: false,
       prompts: prompts({ jailbreak: '附加规则' }),
     };
     const messages = await buildAutoTagMessages(context(), 1, options, null);
@@ -171,6 +172,7 @@ describe('auto tag prompt', () => {
       maxImages: 4,
       retryCount: 1,
       autoGenerate: true,
+      streamGenerate: false,
       prompts: prompts(),
     };
     const messages = await buildAutoTagMessages(context(), 1, options, null);
@@ -188,6 +190,7 @@ describe('auto tag prompt', () => {
       maxImages: 2,
       retryCount: 1,
       autoGenerate: true,
+      streamGenerate: false,
       prompts: prompts(),
     };
     const messages = await buildAutoTagMessages(
@@ -232,6 +235,7 @@ describe('auto tag prompt', () => {
       maxImages: 2,
       retryCount: 1,
       autoGenerate: true,
+      streamGenerate: false,
       prompts: prompts(),
     };
 
@@ -265,6 +269,7 @@ describe('auto tag prompt', () => {
       maxImages: 2,
       retryCount: 1,
       autoGenerate: true,
+      streamGenerate: false,
       prompts: prompts(),
     };
     const messages = await buildAutoTagMessages(context(), 1, options, null);
@@ -368,6 +373,7 @@ describe('auto tag prompt', () => {
       maxImages: 2,
       retryCount: 1,
       autoGenerate: true,
+      streamGenerate: false,
       prompts: prompts(),
     };
     const restore = useComfyPromptSet({ thinking: '自定义清单' });
@@ -394,6 +400,7 @@ describe('auto tag prompt', () => {
       maxImages: 2,
       retryCount: 1,
       autoGenerate: true,
+      streamGenerate: false,
       prompts: prompts({
         naiThinking: 'NAI-CHECKLIST',
       }),
@@ -446,6 +453,7 @@ describe('auto tag prompt', () => {
       maxImages: 2,
       retryCount: 1,
       autoGenerate: true,
+      streamGenerate: false,
       prompts: prompts(),
     };
     const oldBackend = settings.defaultBackend;
@@ -518,6 +526,7 @@ describe('auto tag prompt', () => {
       maxImages: 2,
       retryCount: 1,
       autoGenerate: true,
+      streamGenerate: false,
       prompts: prompts(),
     };
     const oldBackend = settings.defaultBackend;
@@ -580,6 +589,7 @@ describe('auto tag prompt', () => {
       maxImages: 2,
       retryCount: 1,
       autoGenerate: true,
+      streamGenerate: false,
       prompts: prompts(),
     };
     const oldBackend = settings.defaultBackend;
@@ -649,6 +659,7 @@ describe('auto tag prompt', () => {
         maxImages: 2,
         retryCount: 1,
         autoGenerate: true,
+        streamGenerate: false,
         prompts: prompts(),
       };
       const oldBackend = settings.defaultBackend;
@@ -699,6 +710,7 @@ describe('auto tag prompt', () => {
       maxImages: 2,
       retryCount: 1,
       autoGenerate: true,
+      streamGenerate: false,
       prompts: prompts(),
     };
     const oldBackend = settings.defaultBackend;
@@ -739,6 +751,7 @@ describe('auto tag prompt', () => {
       maxImages: 2,
       retryCount: 1,
       autoGenerate: true,
+      streamGenerate: false,
       prompts: prompts(),
     };
     const oldBackend = settings.defaultBackend;
@@ -780,6 +793,7 @@ describe('auto tag prompt', () => {
       maxImages: 2,
       retryCount: 1,
       autoGenerate: true,
+      streamGenerate: false,
       prompts: prompts(),
     };
     const library = '【角色固定外貌库(系统维护)】\n小雪: 1girl, long silver hair';
@@ -804,6 +818,7 @@ describe('auto tag prompt', () => {
       maxImages: 2,
       retryCount: 1,
       autoGenerate: true,
+      streamGenerate: false,
       prompts: prompts(),
     };
     const messages = await buildAutoTagMessages(context(), 1, options, null);
@@ -821,6 +836,7 @@ describe('auto tag prompt', () => {
       maxImages: 2,
       retryCount: 1,
       autoGenerate: true,
+      streamGenerate: false,
       prompts: prompts(),
     };
     const messages = await buildAutoTagMessages(
@@ -846,6 +862,7 @@ describe('auto tag prompt', () => {
       maxImages: 2,
       retryCount: 1,
       autoGenerate: true,
+      streamGenerate: false,
       prompts: prompts(),
     };
     const oldBackend = settings.defaultBackend;
@@ -881,6 +898,7 @@ describe('auto tag prompt', () => {
       maxImages: 2,
       retryCount: 1,
       autoGenerate: true,
+      streamGenerate: false,
       prompts: prompts(),
     };
     const oldBackend = settings.defaultBackend;
@@ -916,6 +934,7 @@ describe('auto tag prompt', () => {
       maxImages: 2,
       retryCount: 1,
       autoGenerate: true,
+      streamGenerate: false,
       prompts: prompts(),
     };
     const oldBackend = settings.defaultBackend;
@@ -954,6 +973,7 @@ describe('auto tag prompt', () => {
       maxImages: 2,
       retryCount: 1,
       autoGenerate: true,
+      streamGenerate: false,
       prompts: prompts(),
     };
     const messages = await buildAutoTagMessages(context(), 1, options, null);
@@ -988,6 +1008,7 @@ describe('auto tag prompt', () => {
       maxImages: 2,
       retryCount: 1,
       autoGenerate: true,
+      streamGenerate: false,
       prompts: prompts(),
     };
     const oldBackend = settings.defaultBackend;
@@ -1030,6 +1051,7 @@ describe('auto tag prompt', () => {
       maxImages: 2,
       retryCount: 1,
       autoGenerate: true,
+      streamGenerate: false,
       prompts: prompts(),
     };
     const oldBackend = settings.defaultBackend;
@@ -1099,6 +1121,7 @@ describe('NAI「生成自然语言」开关与渠道画幅锁', () => {
       maxImages: 2,
       retryCount: 1,
       autoGenerate: true,
+      streamGenerate: false,
       prompts: prompts(overrides),
     };
   }
@@ -1291,6 +1314,30 @@ describe('NAI「生成自然语言」开关与渠道画幅锁', () => {
       expect(contract).toContain('判据本次不适用');
       expect(contract).toContain('"size":"landscape"}],"changes":[]}');
       expect(contract).not.toContain('拿不准就填 "portrait"');
+    } finally {
+      state.restore();
+    }
+  });
+
+  it('changesFirst: JSON mẫu đặt changes trước images và dặn AI giữ thứ tự; mặc định không đổi', async () => {
+    const state = snapshot();
+    try {
+      settings.defaultBackend = 'nai';
+      activeNaiPlan().model = 'nai-diffusion-4-5-full';
+      const build = async (changesFirst?: boolean) =>
+        pick(
+          await buildAutoTagMessages(context(), 1, options(), null, undefined, undefined, undefined, {
+            ...autoTagProfile(),
+            ...(changesFirst ? { changesFirst } : {}),
+          }),
+          CONTRACT_MARK,
+        );
+      const first = await build(true);
+      expect(first).toContain('{"changes":[],"images":[');
+      expect(first).toContain('必须先完整写出 changes');
+      const normal = await build();
+      expect(normal).toContain('{"images":[');
+      expect(normal).not.toContain('必须先完整写出 changes');
     } finally {
       state.restore();
     }

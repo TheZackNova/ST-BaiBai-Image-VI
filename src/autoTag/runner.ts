@@ -1,11 +1,6 @@
 import { requestCompletion, requestViaMainApi, requestViaPreset } from '@/api/client';
 import { readBookMemory } from '@/autoTag/bookMemory';
-import {
-  applyPositionedCharRefs,
-  entriesAtPosition,
-  resolveCharAnchors,
-  type PositionedCharOp,
-} from '@/autoTag/charAnchors';
+import { resolveCharAnchors } from '@/autoTag/charAnchors';
 import { prepareTargetText } from '@/autoTag/clean';
 import {
   assignFocusImages,
@@ -19,26 +14,20 @@ import {
 } from '@/autoTag/focusPlan';
 import { resolveTagGenSelection } from '@/autoTag/presetMode';
 import { beginGeneration, clearGeneration, consumeGeneration } from '@/autoTag/generationGate';
+import { planEffectiveOps, resolvePlanImages } from '@/autoTag/planFinalize';
+import { createPlanStream } from '@/autoTag/streamPlan';
 import { autoTagProfile, buildAutoTagMessages, buildPresetWorldInfoScanPrompts } from '@/autoTag/prompt';
 import { rebaseImagePositions, type RebaseReport } from '@/autoTag/rebase';
 import { buildSlotTaskNote } from '@/autoTag/slotPlan';
 import {
   BBI_CHAR_EXTRA_KEY,
-  CHAR_TAG_FIELDS,
   charTagsBeforeFloor,
-  createCharTagNewOp,
-  createCharTagSetOp,
-  emptyCharFields,
   lockedCharTagNames,
   makeCharTagFloorDelta,
   readCharTagFloorDelta,
   recomputeCharTags,
-  type CharTagAutoOp,
-  type CharTagEntry,
-  type CharTagField,
 } from '@/state/charTags';
 import { injectImageTags, parseComicPlan, parseImagePlan, type ImagePlan } from '@/autoTag/protocol';
-import { bakeAppearance, comicAppearance, type ComicLayout } from '@/backends/mossLayout';
 import {
   clearAutoGenerateForFloor,
   consumeAutoGenerate,
@@ -46,6 +35,8 @@ import {
 } from '@/floor/autoGenerate';
 import { remapCollapsedSeqs } from '@/floor/collapseState';
 import { hasActiveGenInSwipe } from '@/floor/genState';
+import { createPrefetchBatch, discardAllPrefetch, type PrefetchBatch } from '@/floor/prefetch';
+import { canStreamGenerate, prefetchImage, prefetchScope } from '@/floor/prefetchImage';
 import { BBI_IMAGE_EXTRA_KEY, readStore, remapSlotSeqs } from '@/floor/storage';
 import {
   applyMessageText,
@@ -163,64 +154,6 @@ function describeRebase(report: RebaseReport): string {
   if (report.remapped) parts.push(`Bám theo câu đã sửa ${report.remapped}`);
   if (report.drifted) parts.push(`Dời lên đoạn trước ${report.drifted}`);
   return parts.join(' · ');
-}
-
-/** 把 AI 报告的 changes 转成当前楼层操作;真正写回在正文 CAS 成功时一次完成。 */
-function planChangeOps(plan: ImagePlan): PositionedCharOp[] {
-  const ops: PositionedCharOp[] = [];
-  for (const change of plan.changes) {
-    let op: CharTagAutoOp | null = null;
-    if (change.field === 'new') {
-      // value 可能是结构化字段的 JSON 串(protocol.ts 拼),也可能是整串 tag 文本
-      let fields: Partial<Record<CharTagField, string>> | null = null;
-      let value = '';
-      if (change.value.startsWith('{')) {
-        try {
-          const parsed = JSON.parse(change.value) as Record<string, unknown>;
-          const picked: Partial<Record<CharTagField, string>> = {};
-          for (const field of CHAR_TAG_FIELDS) {
-            const value = parsed[field];
-            if (typeof value === 'string' && value.trim()) picked[field] = value.trim();
-          }
-          if (Object.keys(picked).length) fields = picked;
-        } catch {
-          /* 非 JSON → 当整串处理 */
-        }
-      }
-      if (!fields && change.value) value = change.value;
-      op = createCharTagNewOp(
-        {
-          name: change.name,
-          fields: { ...emptyCharFields(), ...(fields ?? {}) },
-          raw: value,
-          nl: change.nl ?? '',
-          source: 'ai',
-          desc: '',
-        },
-        change.reason,
-      );
-    } else if (change.field === 'nl') {
-      op = createCharTagSetOp(change.name, 'nl', change.value || change.nl || '', change.reason);
-    } else {
-      op = createCharTagSetOp(change.name, change.field, change.value, change.reason);
-    }
-    if (op) ops.push({ op, sourceLine: change.sourceLine });
-  }
-  return ops.sort((left, right) => left.sourceLine - right.sourceLine);
-}
-
-/**
- * 漫画分镜里带 name 的人物:按库把固定外貌补进 caption。MOSS 靠逐字复用同一串词认人,
- * 交给 AI 抄写迟早会漂;库里查不到的名字原样留着,收进 unknown 交给调用方告警。
- */
-function bakeComicAppearance(layout: ComicLayout, entries: CharTagEntry[], unknown: Set<string>): void {
-  const byName = new Map(entries.map(entry => [entry.name, entry]));
-  for (const item of layout.items) {
-    if (item.label !== 'character' || !item.name) continue;
-    const entry = byName.get(item.name);
-    if (entry) item.caption = bakeAppearance(item.caption, comicAppearance(entry));
-    else unknown.add(item.name);
-  }
 }
 
 async function runForFloor(floor: number, opts: RunOptions = {}): Promise<void> {
@@ -388,6 +321,10 @@ async function runForFloor(floor: number, opts: RunOptions = {}): Promise<void> 
     }
   };
 
+  // 边写 tag 边出图:本轮请求提前发出、还没有卡片认领的图(见 floor/prefetch.ts)
+  let prefetch: PrefetchBatch | null = null;
+  let prefetchSaved = false;
+
   try {
     const memory = readBookMemory(floor, context.chat[floor]?.mes ?? '', context.name1);
     // 单槽重写:库文本要包含本楼已落档的增量(首次全量分析建的档),否则 AI 会把
@@ -416,6 +353,13 @@ async function runForFloor(floor: number, opts: RunOptions = {}): Promise<void> 
     const usePreset = tagGenMode !== 'independent';
     const presetName = selection.presetName;
     const prepStarted = performance.now();
+    const channel = getTagGenChannel();
+    const streaming = canStreamGenerate({
+      partial: !!slot || !!focusGroups,
+      independent: !usePreset,
+      hasChannel: !!channel,
+    });
+    if (streaming) profile.changesFirst = true;
     const messages = await buildAutoTagMessages(
       context,
       floor,
@@ -435,7 +379,6 @@ async function runForFloor(floor: number, opts: RunOptions = {}): Promise<void> 
     const wiScanPrompts = usePreset
       ? buildPresetWorldInfoScanPrompts(context, floor, promptOptions.contextMessages)
       : undefined;
-    const channel = getTagGenChannel();
     console.info(
       `[Bách Bảo Hội] Đo giờ soạn prompt: ${Math.round(performance.now() - prepStarted)} ms (chế độ ${tagGenMode})`,
     );
@@ -455,7 +398,7 @@ async function runForFloor(floor: number, opts: RunOptions = {}): Promise<void> 
         // parsed 用对象壳装着:validate 闭包写入,await 之后读取——请求成功 + 验收通过才非空。
         // (直接 let 会被 TS 收窄成 null:闭包内的赋值控制流分析看不见。)
         const parsed: { plan: ImagePlan | null } = { plan: null };
-        const validate = (raw: string) => {
+        const parse = (raw: string, minImages: number): ImagePlan => {
           // 漫画不受张数上下限约束(页数由 AI 按内容定),只要求至少一页。
           // 选段的张数交给 assignFocusImages 按组核对,解析时先不卡(多出的那张可能正是某组要的)
           const candidate = profile.comic
@@ -463,7 +406,7 @@ async function runForFloor(floor: number, opts: RunOptions = {}): Promise<void> 
             : parseImagePlan(
                 raw,
                 preparedTarget.segments,
-                focusGroups ? 0 : promptOptions.minImages,
+                focusGroups ? 0 : minImages,
                 focusGroups ? Number.MAX_SAFE_INTEGER : promptOptions.maxImages,
               );
           if (focusGroups) {
@@ -479,8 +422,27 @@ async function runForFloor(floor: number, opts: RunOptions = {}): Promise<void> 
           ) {
             throw new Error('Lập hồ sơ cho NAI 4.5/V5 phải kèm mô tả ngoại hình nl');
           }
-          parsed.plan = candidate;
+          return candidate;
         };
+        const validate = (raw: string) => {
+          parsed.plan = parse(raw, promptOptions.minImages);
+        };
+        let onText: ((text: string) => void) | undefined;
+        if (streaming) {
+          const batch = createPrefetchBatch(prefetchScope(chatId, floor, message.swipe_id ?? 0));
+          prefetch = batch;
+          onText = createPlanStream(
+            raw => {
+              const partial = parse(raw, 0);
+              const ops = planEffectiveOps(partial, lockedNames);
+              resolvePlanImages(partial, profile, anchors.entries, ops, lockedNames);
+              return partial.images.map(serializeImageTag);
+            },
+            (tag, seq) => {
+              if (!controller.signal.aborted) prefetchImage(batch, tag, floor, seq);
+            },
+          );
+        }
         // 有重试时给 source 带上第几次,历史里两条记录一眼看出是重试关系
         const source = slot
           ? `Viết lại prompt (tầng ${floor} · ảnh thứ ${slot.seq + 1} ${retries > 0 ? ` · lần thử thứ ${attempt + 1}` : ''})`
@@ -503,6 +465,7 @@ async function runForFloor(floor: number, opts: RunOptions = {}): Promise<void> 
             signal: controller.signal,
             source,
             validate,
+            onText,
           });
         } else {
           await requestViaMainApi(messages, {
@@ -517,6 +480,8 @@ async function runForFloor(floor: number, opts: RunOptions = {}): Promise<void> 
         }
         plan = parsed.plan;
       } catch (error) {
+        // 这次的 tag 作废,按它提前出的图也作废;重试会另开一批
+        prefetch?.discard();
         if (controller.signal.aborted) {
           processed.delete(identity);
           return;
@@ -537,81 +502,15 @@ async function runForFloor(floor: number, opts: RunOptions = {}): Promise<void> 
 
     // 单槽重写不落 changes:首次全量分析已为整楼建过档,这里再应用一次只会产生
     // 重复的建档/变更记录;库文本已含本楼增量(见上面 entriesBefore),AI 照抄即可。
-    const planOps = slot ? [] : planChangeOps(plan);
-    // 锁定角色(全局库)不接受 AI changes:丢弃,不写入楼层、不参与 @替换。
-    // 重放侧 applyCharTagOps 也会按锁定名再拦一次(旧消息里可能已存这类 ops)。
-    const effectiveOps = lockedNames.size
-      ? planOps.filter(item => !lockedNames.has(item.op.name))
-      : planOps;
+    // 锁定角色(全局库)不接受 AI changes,见 planEffectiveOps。
+    const effectiveOps = slot ? [] : planEffectiveOps(plan, lockedNames);
     const floorOps = effectiveOps.map(item => item.op);
     const previousDelta = readCharTagFloorDelta(message);
 
     // @占位符按正文位置替换：变化前图片用旧档，变化位置及之后用新档。
-    const unknownNames = new Set<string>();
-    for (const image of plan.images) {
-      // 协议只要 tag 时,模型照写的 nl 一律丢掉(ComfyUI 关自然语言同一口径):
-      // 留着它就会照常发送,开关等于没关。渠道锁了方向则统一改记锁定值——出图本就按锁走,
-      // 这里只是让 tag 里记的方向与实际画幅一致。
-      if (!profile.nl) {
-        image.nl = '';
-        for (const character of image.characters) character.nl = '';
-      }
-      if (profile.lockedSize) image.size = profile.lockedSize;
-      if (image.layout) {
-        bakeComicAppearance(
-          image.layout,
-          entriesAtPosition(anchors.entries, effectiveOps, image.sourceLine, lockedNames),
-          unknownNames,
-        );
-        continue;
-      }
-      const tagRes = applyPositionedCharRefs(
-        image.tag,
-        anchors.entries,
-        effectiveOps,
-        image.sourceLine,
-        'tag',
-        lockedNames,
-      );
-      if (tagRes.text) image.tag = tagRes.text;
-      if (image.nl) {
-        const nlRes = applyPositionedCharRefs(
-          image.nl,
-          anchors.entries,
-          effectiveOps,
-          image.sourceLine,
-          'nl',
-          lockedNames,
-        );
-        image.nl = nlRes.text;
-        for (const n of nlRes.unknown) unknownNames.add(n);
-      }
-      for (const character of image.characters) {
-        const charTag = applyPositionedCharRefs(
-          character.tag,
-          anchors.entries,
-          effectiveOps,
-          image.sourceLine,
-          'tag',
-          lockedNames,
-        );
-        character.tag = charTag.text;
-        for (const n of charTag.unknown) unknownNames.add(n);
-        if (character.nl) {
-          const charNl = applyPositionedCharRefs(
-            character.nl,
-            anchors.entries,
-            effectiveOps,
-            image.sourceLine,
-            'nl',
-            lockedNames,
-          );
-          character.nl = charNl.text;
-          for (const n of charNl.unknown) unknownNames.add(n);
-        }
-      }
-      for (const n of tagRes.unknown) unknownNames.add(n);
-    }
+    const unknownNames = resolvePlanImages(plan, profile, anchors.entries, effectiveOps, lockedNames);
+    // 与最终 tag 对不上的提前出图就地丢弃,对得上的等卡片挂载后认领
+    prefetch?.keepOnly(plan.images.map(serializeImageTag));
     if (unknownNames.size) {
       // 模型认为这是角色、却没给它建档 —— 该角色在图里将完全没有外貌。
       // 这是漏建档唯一的确定性信号,藏进控制台等于没有,必须让用户看见。
@@ -731,6 +630,7 @@ async function runForFloor(floor: number, opts: RunOptions = {}): Promise<void> 
           : charDelta,
     );
     if (result === 'saved') {
+      prefetchSaved = true;
       if (slot) {
         toastr.success(`Đã viết lại prompt của ảnh thứ ${slot.seq + 1}, đang tạo ảnh theo prompt mới`, 'Bách Bảo Hội');
         return;
@@ -792,6 +692,7 @@ async function runForFloor(floor: number, opts: RunOptions = {}): Promise<void> 
     console.error(`[Bách Bảo Hội] Tầng ${floor} - tự động tạo tag thất bại`, error);
     toastr.error(message, 'Bách Bảo Hội: tag tự động thất bại');
   } finally {
+    if (!prefetchSaved) prefetch?.discard();
     if (running.get(runKey) === controller) running.delete(runKey);
   }
 }
@@ -803,6 +704,7 @@ function cancelAll(): void {
   scheduled.clear();
   for (const controller of running.values()) controller.abort();
   running.clear();
+  discardAllPrefetch();
 }
 
 function scheduleForGeneratedFloor(floor: number, chatId: string): void {

@@ -52,4 +52,12 @@ describe('自动 tag 图片数量范围迁移', () => {
     expect(negative.minImages).toBe(0);
     expect(negative.maxImages).toBe(1);
   });
+
+  it.each([
+    [undefined, false],
+    [{ streamGenerate: 'yes' }, false],
+    [{ streamGenerate: true }, true],
+  ])('streamGenerate mặc định tắt, chỉ nhận boolean: %j → %s', async (stored, expected) => {
+    expect((await hydrateWithAutoTag(stored)).streamGenerate).toBe(expected);
+  });
 });

@@ -99,6 +99,8 @@ src/
 │   ├── storage.ts     # 结果存储:extra 元数据(swipeId→promptHash→历史)+ 文件命名 + 侧写 json(图库提示词)
 │   ├── upload.ts      # ST /api/files/upload|delete 封装(不用未公开的 uploadFileAttachment)
 │   ├── autoGenerate.ts# 「写 tag 后自动出图」标记握手(runner ↔ Card onMounted)
+│   ├── prefetch.ts    # 边写 tag 边出图:提前发出的图按「楼层 + tag 原文」存放,等卡片认领
+│   ├── prefetchImage.ts # 上者与出图/历史的接线 + 启用条件 canStreamGenerate
 │   ├── actionButton.ts# 楼层「生成生图 tag」按钮注入(共用 #chat 观察器,幂等对账)
 │   ├── chatObserver.ts# ★ `#chat` 的**唯一** MutationObserver(多订阅者 + rAF 节流)
 │   ├── slotHealth.ts  # ★ 卡片体检判据(纯函数):detached / hidden-by-host,顺序不可换
@@ -229,6 +231,10 @@ runForFloor(floor, opts)
      (清洗后叙事行按文本 LCS 求骨架,空隙按序号比例配对,整句消失的顺延到上一锚点),
      再由 protocol.injectImageTags 在新物理行后插入
      <bbi_image>tag<nl>…</nl><negative>…</negative><size>…</size></bbi_image>
+     【可选】autoTag.streamGenerate(默认关;仅 NAI + 独立渠道 + 独立模式 + 整楼生成):请求强制
+     流式,协议要求 changes 先于 images;streamPlan 每读到一个闭合的图片对象,就走与正式结果
+     同一份 parse + planFinalize 算出 tag,立即经 generateImage(仍过 NAI 闸门)出图。卡片按
+     tag 原文认领;解析失败 / 写回放弃 / 取消 / 切聊天时,未认领的图全部中止丢弃
  11. 若 autoGenerate 开:先 markForAutoGenerate 每个新槽位(见链路 B 握手)
  12. messageEdit.applyMessageText 写回(正文 + extra 增量一体)。身份 CAS:聊天/消息/swipe
      任一变化即放弃;**正文内容不参与比对**——分析期间别的插件对正文的修改(翻译、润色、

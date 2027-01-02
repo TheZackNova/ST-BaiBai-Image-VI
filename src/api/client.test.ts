@@ -264,6 +264,41 @@ describe('readSseContent:流式', () => {
   });
 });
 
+describe('onText: báo chữ về dần', () => {
+  const sse = [
+    'data: {"choices":[{"delta":{"reasoning":"nghĩ"}}]}',
+    'data: {"choices":[{"delta":{"content":"A"}}]}',
+    'data: {"choices":[{"delta":{"content":"B"}}]}',
+    'data: [DONE]',
+    '',
+  ];
+  const chunked = () =>
+    new Response(
+      new ReadableStream({
+        start(controller) {
+          for (const line of sse) controller.enqueue(new TextEncoder().encode(`${line}\n`));
+          controller.close();
+        },
+      }),
+      { headers: { 'Content-Type': 'text/event-stream' } },
+    );
+
+  it('mỗi lần nội dung dài thêm thì báo toàn bộ phần đã có, không báo phần suy nghĩ', async () => {
+    const seen: string[] = [];
+    await expect(readSseContent(chunked(), text => seen.push(text))).resolves.toBe('AB');
+    expect(seen).toEqual(['A', 'AB']);
+  });
+
+  it('có onText thì request tự bật stream dù kênh đang tắt', async () => {
+    const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => chunked());
+    vi.stubGlobal('fetch', fetchMock);
+    const seen: string[] = [];
+    await requestCompletion({ ...channel, stream: false }, messages, { onText: text => seen.push(text) });
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1].body)).stream).toBe(true);
+    expect(seen).toEqual(['A', 'AB']);
+  });
+});
+
 describe('validate:历史「成功」= 调用方验收通过', () => {
   beforeEach(() => {
     h.beginLlm.mockClear();

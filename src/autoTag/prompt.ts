@@ -57,6 +57,8 @@ export interface AutoTagProfile {
   comic: boolean;
   /** 出场角色策略:控制画面取景偏向(漫画方案恒为 auto)。 */
   castMode: CastMode;
+  /** Yêu cầu AI viết changes trước images, để vẽ từng ảnh khi kết quả còn đang về. */
+  changesFirst?: boolean;
 }
 
 export function autoTagProfile(): AutoTagProfile {
@@ -296,7 +298,12 @@ export async function buildAutoTagMessages(
   if (nlOn && !naiCharPromptsOn) sampleImage.nl = sampleNl;
   if (negativeOn) sampleImage.negative = 'extra people, duplicate character';
   sampleImage.size = profile.lockedSize ?? 'portrait';
-  const outputShape = JSON.stringify({ images: [sampleImage], changes: [] });
+  const outputShape = JSON.stringify(
+    profile.changesFirst ? { changes: [], images: [sampleImage] } : { images: [sampleImage], changes: [] },
+  );
+  const keyOrderRule = profile.changesFirst
+    ? ' JSON 顶层键的顺序固定：必须先完整写出 changes（没有变化就写空数组），再写 images。'
+    : '';
   // NAI 两种写法共用的尾段:角色块的取舍与 Base / 角色的分工不随自然语言开关变
   const naiCharacterRuleTail =
     'This includes visible characters who have no library profile: a one-off unnamed individual gets a Character Prompt too, keyed by the term the story uses for them. Anonymous crowds visible in the frame remain in Base. Character tag uses girl/boy without a numeric count and contains that character appearance, outfit, and action. Do not include quality tags, negative tags, or XML.';
@@ -397,7 +404,7 @@ export async function buildAutoTagMessages(
 ${outputShape}
 
 规则：
-1. 先完成角色建档与变化检查，再选图；不能因为没有图片或图片数量较少而跳过 changes 检查，没有任何变化时 changes 返回空数组。
+1. 先完成角色建档与变化检查，再选图；不能因为没有图片或图片数量较少而跳过 changes 检查，没有任何变化时 changes 返回空数组。${keyOrderRule}
 ${imageCountRule}${focusCount > 0 ? '' : ' 多张图必须是剧情或视觉状态明显不同的单一瞬间，不要返回同一事件的相邻动作或换镜头版本。'}
 ${imagePositionRule}
 ${contentRule}${negativeRule}

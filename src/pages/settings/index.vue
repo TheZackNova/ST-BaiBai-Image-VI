@@ -810,6 +810,14 @@ async function confirmUpdate() {
         </label>
         <p class="bbi-field-hint">Ghi tag xong tạo ảnh ngay theo kênh hiện tại; tắt thì chỉ ghi tag, tự bấm tạo trên thẻ.</p>
 
+        <label v-if="settings.autoTag.autoGenerate" class="bbi-switch-row">
+          <span class="bbi-field-label">Vẽ ngay khi từng tag về</span>
+          <input v-model="settings.autoTag.streamGenerate" type="checkbox" class="bbi-checkbox" />
+        </label>
+        <p v-if="settings.autoTag.autoGenerate" class="bbi-field-hint">
+          Không đợi AI viết đủ mọi tag mới vẽ. Chỉ dùng được với NAI, kênh API riêng và chế độ tự ghép prompt; tự bật stream cho lượt tạo tag. Nếu kết quả tag bị lỗi, ảnh đã gửi vẽ sẽ bị bỏ và vẫn có thể tốn Anlas.
+        </p>
+
         <label class="bbi-num-row">
           <span class="bbi-field-label">Số tầng AI gần nhất gửi kèm</span>
           <input

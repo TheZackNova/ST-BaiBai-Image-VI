@@ -27,6 +27,8 @@ import {
 import { hydrateMessage } from '@/floor/hydrate';
 import { openLightbox } from '@/floor/lightbox';
 import { confirmImageMissing, isImageMissing } from '@/floor/missingImages';
+import { takePrefetch } from '@/floor/prefetch';
+import { prefetchScope, type PrefetchedImage, type PrefetchedImageData } from '@/floor/prefetchImage';
 import { openPromptEditor } from '@/floor/promptEditor';
 import {
   deleteImageResult,
@@ -338,10 +340,15 @@ async function generate(): Promise<void> {
   try {
     // 发起时就确定种子(NAI 方案种子 > 0 时用固定值;否则随机),随结果落盘进 extra
     // (entry.seed),历史翻页可查/可复用。口径在 generate.ts,与公开接口同源。
-    const seed = decideSeed(settings.defaultBackend);
+    // 写 tag 期间已提前出图的:直接认领,种子与历史记录沿用它的。
+    const early = takePrefetch<PrefetchedImage, PrefetchedImageData>(
+      prefetchScope(props.chatId, job.messageId, job.swipeId),
+      job.tag,
+    );
+    const seed = early?.data?.seed ?? decideSeed(settings.defaultBackend);
     // 历史埋点:seed 已定、请求将发,此刻登记。图片本身不进 store(dataURL 会爆内存,
     // 且图随后就落盘进 ST 了)——只留元信息 + 楼层坐标,够回溯「这张图是怎么来的」。
-    historyId = safeHistory(() =>
+    historyId = early?.data ? early.data.historyId : safeHistory(() =>
       beginImage({
         backend: naiActive.value ? 'nai' : 'comfyui',
         model: naiActive.value ? activeNaiPlan().model : activeComfyPreset().name,
@@ -357,11 +364,14 @@ async function generate(): Promise<void> {
     );
     // 闸门、后端分派都在 generateImage 里(公开接口走同一条路,见 generate.ts);
     // 本组件只把进度回调接到自己的槽位运行态上。
-    const { result, meta } = await generateImage({ ...job, seed }, signal, {
+    const progress = {
       onStart: () => setGenPhase(slot, token, 'generating'),
-      onQueue: ahead => setQueueAhead(slot, token, ahead),
-      onRetry: retry => setGenRetry(slot, token, retry),
-    });
+      onQueue: (ahead: number | null) => setQueueAhead(slot, token, ahead),
+      onRetry: (retry: { attempt: number; max: number } | null) => setGenRetry(slot, token, retry),
+    };
+    const { result, meta } = early
+      ? await early.wait(signal, progress)
+      : await generateImage({ ...job, seed }, signal, progress);
     // 图已经拿到手:此时若发现本任务已被取代(取消后重绘 / reconcile),不要落盘,
     // 否则会把旧提示词的结果写进 extra,并触发一次多余的重水合打断新任务。
     if (!isCurrentGen(slot, token)) {
