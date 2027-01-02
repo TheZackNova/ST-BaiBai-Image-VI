@@ -3,6 +3,7 @@ import { getCheckWorldInfo, getContext, getEjsTemplate } from '@/st/context';
 import { isWorldInfoEntryExcluded, sortWorldInfoEntriesLikeST } from '@/autoTag/excludes';
 import { stripCustomTags } from '@/autoTag/clean';
 import { settings } from '@/state/settings';
+import { scanWithoutTokenCount } from '@/st/worldInfoSpeed';
 
 /**
  * 独立请求的上下文装配:世界书 / 角色卡描述 / user 人设。
@@ -184,7 +185,7 @@ export async function fetchWorldInfo(
     const check = await getCheckWorldInfo();
     if (!check) return fetchWorldInfoViaPrompt(scanText, refFloor);
 
-    const res = await check(scanText, HUGE_WI_CONTEXT, true);
+    const res = await scanWithoutTokenCount(() => check(scanText, HUGE_WI_CONTEXT, true));
     const activated = res?.allActivatedEntries;
     if (!activated) return '';
     // allActivatedEntries 可能是 Set<entry> 或 Map<key,entry>,统一取 values;
